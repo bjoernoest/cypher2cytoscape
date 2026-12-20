@@ -1,0 +1,60 @@
+# cytoscape-cypher
+
+A [Cytoscape.js](https://js.cytoscape.org) extension: `cy.loadCypher(rows)` puts
+Neo4j / Cypher results on the graph. Conversion is done by
+[`cypher-to-elements`](../cypher-to-elements), so it works with `neo4j-driver`
+records, Relate's WASM results, or any row-shaped data. No Python.
+
+```bash
+npm install cytoscape cytoscape-cypher
+```
+
+```js
+import cytoscape from "cytoscape";
+import cypher from "cytoscape-cypher";
+cytoscape.use(cypher);
+
+const cy = cytoscape({ container });
+const { records } = await driver.executeQuery(
+  "MATCH (g:Gene {symbol:$s})-[r]->(t) RETURN g, r, t", { s: "BRCA1" });
+
+const { added, stats } = cy.loadCypher(records, { layout: { name: "cose" } });
+```
+
+In a plain `<script>` page, load Cytoscape first and the extension registers itself.
+
+## It merges
+
+Results are added to the graph, not swapped in. Ids already present are left
+alone, and a relationship whose endpoint is **already on screen** is a valid
+edge even though that endpoint was not in this query's rows. So expanding a
+node is one call:
+
+```js
+cy.on("dbltap", "node", async (e) => {
+  const { records } = await driver.executeQuery(
+    "MATCH (n)-[r]-(m) WHERE elementId(n)=$id RETURN n, r, m LIMIT 50", { id: e.target.id() });
+  cy.loadCypher(records, { layout: { name: "cose", fit: false } });
+});
+```
+
+## Options
+
+Everything `cypher-to-elements` takes (`nodeId`, `edgeId`, labels, `classes`,
+`properties`), plus:
+
+| option | default | meaning |
+| --- | --- | --- |
+| `replace` | `false` | remove all elements first |
+| `layout` | `false` | a Cytoscape layout, run on the added elements only |
+| `danglingEdges` | `"drop"` | for endpoints neither returned nor already in the graph: `"drop"`, `"stub"` (synthesise a `.stub` node) or `"error"` (throw, adding nothing) |
+
+Returns `{ added, stats }`: `added` is the Cytoscape collection that was added;
+`stats` extends the converter's with `addedNodes`, `addedEdges`, `alreadyPresent`
+and `resolvedInGraph`. Dropping is quiet by design, so look at `stats.dangling`.
+
+## Tests
+
+```bash
+npm test      # headless Cytoscape, no database needed
+```

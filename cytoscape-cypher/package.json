@@ -1,0 +1,54 @@
+{
+  "name": "cytoscape-cypher",
+  "version": "0.1.0",
+  "description": "Cytoscape.js extension: cy.loadCypher(rows) adds Neo4j / Cypher results to a graph",
+  "type": "module",
+  "main": "./cytoscape-cypher.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./cytoscape-cypher.js"
+    }
+  },
+  "files": [
+    "cytoscape-cypher.js",
+    "index.d.ts",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test"
+  },
+  "keywords": [
+    "cytoscape",
+    "cytoscape.js",
+    "cytoscape-extension",
+    "cypher",
+    "neo4j",
+    "graph"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "sideEffects": true,
+  "dependencies": {
+    "cypher-to-elements": "^0.1.0"
+  },
+  "peerDependencies": {
+    "cytoscape": "^3.2.0"
+  },
+  "devDependencies": {
+    "cytoscape": "^3.30.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bjoernoest/neo4j2cytoscape.git",
+    "directory": "cytoscape-cypher"
+  },
+  "homepage": "https://github.com/bjoernoest/neo4j2cytoscape/tree/main/cytoscape-cypher#readme",
+  "bugs": {
+    "url": "https://github.com/bjoernoest/neo4j2cytoscape/issues"
+  }
+}
