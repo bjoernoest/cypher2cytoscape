@@ -126,3 +126,41 @@ test("nodeLabels and edgeTypes choose what is pulled onto the graph", () => {
   assert.equal(cy.nodes().length, 2);
   assert.equal(cy.edges().length, 0);
 });
+
+// --- expansion -------------------------------------------------------------
+
+import { expandQuery } from "../cytoscape-cypher.js";
+
+test("expandQuery: elementId by default, filters as parameters", () => {
+  const { query, params } = expandQuery("4:abc:7", { types: ["KNOWS"], labels: ["Person"] });
+  assert.equal(query,
+    "MATCH (n)-[r]-(m) WHERE elementId(n) = $id AND type(r) IN $types " +
+    "AND any(l IN labels(m) WHERE l IN $labels) RETURN n, r, m LIMIT 100");
+  assert.deepEqual(params, { id: "4:abc:7", types: ["KNOWS"], labels: ["Person"] });
+});
+
+test("expandQuery: numeric ids and LIMIT are written in as checked integers", () => {
+  const { query, params } = expandQuery("12", { direction: "out", limit: 5 });
+  assert.equal(query, "MATCH (n)-[r]->(m) WHERE id(n) = 12 RETURN n, r, m LIMIT 5");
+  assert.deepEqual(params, {});
+  assert.equal(expandQuery(3, { limit: null }).query.includes("LIMIT"), false);
+  assert.throws(() => expandQuery("x; DROP", { idFunction: "id" }), /integer id/);
+  assert.throws(() => expandQuery(1, { limit: 2.5 }), /limit/);
+  assert.throws(() => expandQuery(1, { direction: "up" }), /direction/);
+});
+
+test("cy.expandCypher runs the query and merges the result", async () => {
+  const cy = mk();
+  cy.loadCypher(FULL);
+  let seen;
+  const run = async (query, params) => {
+    seen = { query, params };
+    return { records: [{ n: node("n1", ["Gene"]), r: rel("r9", "INTERACTS", "n1", "n9"), m: node("n9", ["Gene"]) }] };
+  };
+  const { stats } = await cy.expandCypher(cy.getElementById("n1"), run, { types: ["INTERACTS"] });
+  assert.equal(seen.params.id, "n1");
+  assert.deepEqual(seen.params.types, ["INTERACTS"]);
+  assert.equal(stats.addedNodes, 1);
+  assert.equal(cy.getElementById("r9").target().id(), "n9");
+  await assert.rejects(cy.expandCypher("n1", () => 42), /run\(\) must return/);
+});

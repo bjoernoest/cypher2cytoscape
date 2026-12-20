@@ -8,6 +8,11 @@
   ],
   "scripts": {
     "test": "npm test --workspaces",
-    "build:demo": "npm run build -w demo"
+    "build:demo": "npm run build -w demo",
+    "typecheck": "tsc -p types-check",
+    "bench": "node bench/bench.mjs"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
   }
 }

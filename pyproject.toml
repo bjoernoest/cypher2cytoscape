@@ -1,0 +1,35 @@
+# The Python tools in scripts/: Neo4j -> Parquet snapshot -> PyTorch Geometric.
+# The JavaScript packages are separate and do not use this.
+#
+#   pip install "cypher2cytoscape-export[pyg] @ git+https://github.com/bjoernoest/cypher2cytoscape"
+#   neo4j-export --config schema.yaml
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cypher2cytoscape-export"
+version = "0.1.0"
+description = "Export a Neo4j subgraph to a versioned Parquet snapshot and load it into PyTorch Geometric"
+readme = "scripts/README.md"
+license = { text = "MIT" }
+requires-python = ">=3.8"
+dependencies = ["neo4j>=5", "pyyaml", "numpy", "pyarrow"]
+
+[project.optional-dependencies]
+pyg = ["torch", "torch_geometric"]
+test = ["pytest"]
+
+[project.scripts]
+neo4j-export = "neo4j_export:main"
+
+[project.urls]
+Source = "https://github.com/bjoernoest/cypher2cytoscape"
+
+[tool.setuptools]
+package-dir = { "" = "scripts" }
+py-modules = ["neo4j_export", "pyg_load"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests/python"]

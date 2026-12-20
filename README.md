@@ -16,6 +16,10 @@ cytoscape.use(cypher);
 const cy = cytoscape({ container });
 const { records } = await driver.executeQuery("MATCH (a)-[r]->(b) RETURN a, r, b LIMIT 100");
 cy.loadCypher(records, { layout: { name: "cose" } });
+
+// Double-click to pull in a node's neighbours: the query is built for you.
+const run = (query, params) => driver.executeQuery(query, params);
+cy.on("dbltap", "node", (e) => cy.expandCypher(e.target, run, { types: ["KNOWS"], limit: 50 }));
 ```
 
 Writing this glue by hand tends to break in the same places. Cytoscape throws
@@ -31,10 +35,16 @@ packages handle all of that, and report what they dropped instead of hiding it.
 | [`cytoscape-cypher`](cytoscape-cypher) | you have a Cytoscape graph on a page: `cy.loadCypher(rows)` adds results and merges them with what is already there | `cypher-to-elements`; peer `cytoscape` |
 | [`cypher-to-elements`](cypher-to-elements) | you only need the conversion: rows in, `{ nodes, edges }` out, in Node, a worker, or a build step | none |
 
-Both run in the browser and in Node, with no Python.
+Both run in the browser and in Node, with no Python, and come as ES modules,
+CommonJS, and single files for a `<script>` tag:
 
 ```bash
 npm install cytoscape cytoscape-cypher
+```
+
+```html
+<script src="https://cdn.jsdelivr.net/npm/cytoscape"></script>
+<script src="https://cdn.jsdelivr.net/npm/cytoscape-cypher"></script>   <!-- registers itself -->
 ```
 
 > Neither package is on npm yet. Until it is, install from a clone:
@@ -73,6 +83,13 @@ That trims what is drawn. To fetch less, filter in the Cypher too, e.g.
 `WHERE type(r) IN $types AND any(l IN labels(m) WHERE l IN $labels)`. The demo
 does both, with checkboxes built from the labels and types in the database.
 
+## Expanding a node
+
+`cy.expandCypher(node, run, { types, labels, direction, limit })` writes the
+neighbourhood query with those filters in it, runs it through your `run`
+function, and merges the result. It works with Neo4j (`elementId`) and Relate
+(numeric `id`). [Details](cytoscape-cypher#expanding-a-node).
+
 ## What it accepts
 
 Values are recognised by shape, so no driver is imported.
@@ -88,9 +105,25 @@ Values are recognised by shape, so no driver is imported.
 Entities nested in maps and `collect()` lists are found too. The Relate shapes
 are tested against the real engine.
 
+## How big can a result be?
+
+Measured with `npm run bench` (Node 22, headless, on a desktop Linux machine; yours will differ):
+
+| rows | conversion | `loadCypher` | loading the same rows again |
+| ---: | ---: | ---: | ---: |
+| 1,000 | 0.07 s | 0.4 s | 0.06 s |
+| 10,000 | 0.3 s | 2.6 s | 0.1 s |
+| 100,000 | 1.3 s | 16 s | 1.1 s |
+
+Almost all of `loadCypher`'s time is Cytoscape's own `cy.add`: adding 100,000
+edges directly takes 11–15 s on the same machine. A few thousand rows per call
+stays interactive. For more, aggregate or `LIMIT` in the query, or expand on
+demand with `expandCypher`.
+
 ## Examples
 
 - [`examples/js/minimal.html`](examples/js/minimal.html): the smallest working page, no database.
+- [`examples/js/script-tag.html`](examples/js/script-tag.html): the same with two `<script>` tags and no modules.
 - [`examples/js/relate-node.mjs`](examples/js/relate-node.mjs) and
   [`neo4j-node.mjs`](examples/js/neo4j-node.mjs): query from Node and write the
   elements as JSON (or `.cyjs` for Cytoscape desktop).
@@ -98,7 +131,8 @@ are tested against the real engine.
 ## Also here: Neo4j to PyTorch Geometric
 
 [`scripts/`](scripts) holds two Python tools for the other direction, from the
-database to a model. `neo4j_export.py` writes a YAML-described subgraph to a
+database to a model, installable with
+`pip install "cypher2cytoscape-export @ git+https://github.com/bjoernoest/cypher2cytoscape"`. `neo4j_export.py` writes a YAML-described subgraph to a
 Parquet snapshot, and `pyg_load.py` turns that snapshot into a PyG
 `HeteroData`. [`examples/cafa5/`](examples/cafa5) is a worked protein-function
 example. The JavaScript packages do not depend on them.
@@ -107,10 +141,17 @@ example. The JavaScript packages do not depend on them.
 
 ```bash
 npm install          # workspaces: both packages and the demo
-npm test             # 74 tests: converter, extension, demo against graph.rl
+npm test             # 82 tests: converter, extension, builds, demo against graph.rl
+npm run typecheck    # the .d.ts files against types-check/usage.ts
+npm run bench        # timings above
 npm run build:demo   # rebuild demo/graph.rl from demo/graph.cypher
+
+pip install -e ".[test]"
+pytest               # the exporter end to end, against an in-memory fake session
 python examples/cafa5/test_neo4j_load.py
 ```
+
+CI runs all of it on Node 18, 20 and 22 and Python 3.12.
 
 ### Releasing
 

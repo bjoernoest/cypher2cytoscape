@@ -8,18 +8,24 @@
   "exports": {
     ".": {
       "types": "./index.d.ts",
-      "default": "./cytoscape-cypher.js"
+      "import": "./cytoscape-cypher.js",
+      "require": "./dist/cytoscape-cypher.cjs"
     }
   },
+  "unpkg": "./dist/cytoscape-cypher.min.js",
+  "jsdelivr": "./dist/cytoscape-cypher.min.js",
   "files": [
     "cytoscape-cypher.js",
+    "dist",
     "index.d.ts",
     "README.md",
     "LICENSE"
   ],
   "scripts": {
     "test": "node --test",
-    "prepublishOnly": "npm test"
+    "prepublishOnly": "npm test",
+    "build": "node ../tools/build.mjs cytoscape-cypher",
+    "pretest": "npm run build"
   },
   "keywords": [
     "cytoscape",
@@ -41,7 +47,8 @@
     "cytoscape": "^3.2.0"
   },
   "devDependencies": {
-    "cytoscape": "^3.30.0"
+    "cytoscape": "^3.30.0",
+    "esbuild": "^0.28.2"
   },
   "repository": {
     "type": "git",

@@ -26,6 +26,13 @@ First release of `cypher-to-elements` and `cytoscape-cypher`.
 - Stubs from an earlier call are filled in place when a later query returns the real node
   (`upgraded`, `stats.upgradedStubs`).
 - `replace`, and `layout` run over the added elements only.
+- `cy.expandCypher(node, run, options)` and `expandQuery(id, options)`: the neighbourhood query
+  with type, label, direction and limit filters, for Neo4j (`elementId`) and Relate (`id`).
+
+### Both packages
+
+- Shipped as ES modules, CommonJS (`dist/*.cjs`) and single script-tag files (`dist/*.min.js`,
+  the `unpkg`/`jsdelivr` entry). The script-tag extension registers itself after Cytoscape.
 
 ### Repository
 
@@ -33,4 +40,7 @@ First release of `cypher-to-elements` and `cytoscape-cypher`.
   dangling-edge modes.
 - Demo published with GitHub Pages at https://bjoernoest.dk/cypher2cytoscape/demo/.
 - `examples/js/`: a minimal page, and Node scripts for Relate and Neo4j.
-- `scripts/`: Neo4j to Parquet to PyTorch Geometric, with its own README.
+- `scripts/`: Neo4j to Parquet to PyTorch Geometric, with its own README, installable with pip
+  (`pyproject.toml`, `neo4j-export` command) and tested end to end.
+- CI: Node 18/20/22, a type check of the `.d.ts` files, and the Python tests.
+- `bench/`: timings for conversion and loading up to 250,000 rows.

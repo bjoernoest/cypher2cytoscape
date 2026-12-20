@@ -24,9 +24,21 @@ const { records } = await driver.executeQuery(
 const { added, stats } = cy.loadCypher(records, { layout: { name: "cose" } });
 ```
 
-Without a bundler, map the bare imports in an import map (see
-[`demo/index.html`](../demo/index.html)). If Cytoscape is already a global when the
-extension loads, it registers itself.
+### Without a bundler
+
+Two script tags. Loaded after Cytoscape, the extension registers itself; the
+converter is included.
+
+```html
+<script src="https://cdn.jsdelivr.net/npm/cytoscape"></script>
+<script src="https://cdn.jsdelivr.net/npm/cytoscape-cypher"></script>
+<script>
+  const cy = cytoscape({ container: document.getElementById("cy") });
+  cy.loadCypher(rows);
+</script>
+```
+
+CommonJS works too: `cytoscape.use(require("cytoscape-cypher"))`.
 
 ## Choosing what to pull
 
@@ -49,16 +61,44 @@ saves drawing, not transfer: to fetch less, filter in the Cypher as well (the
 
 Results are added to the graph, not swapped in. Ids already present are left
 alone, and a relationship whose endpoint is **already on screen** is a valid
-edge even though that endpoint was not in this query's rows. So expanding a
-node is one call:
+edge even though that endpoint was not in this query's rows.
+
+## Expanding a node
+
+`cy.expandCypher(node, run, options)` builds the neighbourhood query, runs it
+with your driver and merges the result. `run(query, params)` is any function
+that returns rows, a neo4j-driver result or a Relate result, or a promise of
+one.
 
 ```js
-cy.on("dbltap", "node", async (e) => {
-  const { records } = await driver.executeQuery(
-    "MATCH (n)-[r]-(m) WHERE elementId(n)=$id RETURN n, r, m LIMIT 50", { id: e.target.id() });
-  cy.loadCypher(records, { layout: { name: "cose", fit: false } });
-});
+// Neo4j
+cy.on("dbltap", "node", (e) =>
+  cy.expandCypher(e.target, (q, p) => driver.executeQuery(q, p), {
+    types: ["INTERACTS", "ANNOTATED_TO"],   // follow only these
+    labels: ["Gene"],                       // pull only these neighbours
+    limit: 50,
+    layout: { name: "cose", fit: false },
+  }));
+
+// Relate in the browser
+const run = (q, p) => JSON.parse(db.execute(q, JSON.stringify(p)));
+cy.on("dbltap", "node", (e) => cy.expandCypher(e.target, run));
 ```
+
+The filters go into the query, so nothing else is fetched. Element ids made of
+digits are matched with `id(n)` (Relate's numeric ids), anything else with
+`elementId(n)`; set `idFunction` to override. To run the query yourself,
+`expandQuery(id, options)` returns `{ query, params }`.
+
+| option | default | meaning |
+| --- | --- | --- |
+| `types` | all | relationship types to follow |
+| `labels` | all | neighbour labels to pull |
+| `direction` | `"both"` | `"both"`, `"out"` or `"in"` |
+| `limit` | `100` | maximum rows; `null` for none |
+| `idFunction` | from the id | `"elementId"` or `"id"` |
+
+Any `loadCypher` option (`layout`, `danglingEdges`, ...) passes through.
 
 ## Options
 
@@ -83,9 +123,10 @@ and `resolvedInGraph`. Dropping is quiet by design, so look at `stats.dangling`.
 ## Tests
 
 ```bash
-npm test      # 13 tests, headless Cytoscape, no database needed
+npm test      # 18 tests, headless Cytoscape, no database needed
 ```
 
 Merging, neighbourhood expansion, all three dangling modes, stubs filled in by a
-later call, `replace`, layout scope and option pass-through. The
+later call, `replace`, layout scope, option pass-through, the query
+`expandQuery` builds, and the `require()` and script-tag builds. The
 [demo](../demo)'s tests run the same calls against a real Relate database.

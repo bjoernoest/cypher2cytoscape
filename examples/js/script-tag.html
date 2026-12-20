@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<!--
+  No modules, no import map, no build step: two <script> tags.
+  Once published, use the CDN copy instead of the local one:
+    <script src="https://cdn.jsdelivr.net/npm/cytoscape-cypher"></script>
+  Locally, run `npm run build -w cytoscape-cypher` first.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>cytoscape-cypher: script tag</title>
+<style>html, body, #cy { margin: 0; width: 100%; height: 100%; font-family: system-ui, sans-serif; }</style>
+<script src="https://cdn.jsdelivr.net/npm/cytoscape@3.35.1/dist/cytoscape.min.js"></script>
+<script src="../../cytoscape-cypher/dist/cytoscape-cypher.min.js"></script>
+</head>
+<body>
+<div id="cy"></div>
+<script>
+  // The extension registered itself because cytoscape was loaded first.
+  var node = function (id, label, name) {
+    return { elementId: id, labels: [label], properties: { name: name } };
+  };
+  var rel = function (id, type, from, to) {
+    return { elementId: id, type: type, properties: {}, startNodeElementId: from, endNodeElementId: to };
+  };
+  var rows = [
+    { a: node("n1", "Person", "Ada"), r: rel("r1", "KNOWS", "n1", "n2"), b: node("n2", "Person", "Bob") },
+    { a: node("n2", "Person", "Bob"), r: rel("r2", "LIVES_IN", "n2", "n3"), b: node("n3", "City", "Oslo") },
+  ];
+
+  var cy = cytoscape({
+    container: document.getElementById("cy"),
+    style: [
+      { selector: "node", style: { label: "data(label)" } },
+      { selector: "node.City", style: { "background-color": "#d9822b", shape: "round-rectangle" } },
+      { selector: "edge", style: { label: "data(label)", "font-size": 9, "curve-style": "bezier", "target-arrow-shape": "triangle" } },
+    ],
+  });
+  cy.loadCypher(rows, { layout: { name: "cose", padding: 60 } });
+</script>
+</body>
+</html>

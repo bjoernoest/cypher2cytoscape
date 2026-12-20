@@ -8,11 +8,15 @@
   "exports": {
     ".": {
       "types": "./index.d.ts",
-      "default": "./cypher-to-elements.js"
+      "import": "./cypher-to-elements.js",
+      "require": "./dist/cypher-to-elements.cjs"
     }
   },
+  "unpkg": "./dist/cypher-to-elements.min.js",
+  "jsdelivr": "./dist/cypher-to-elements.min.js",
   "files": [
     "cypher-to-elements.js",
+    "dist",
     "index.d.ts",
     "README.md",
     "LICENSE"
@@ -20,7 +24,9 @@
   "scripts": {
     "test": "node --test",
     "test:unit": "node --test test/converter.test.js",
-    "prepublishOnly": "npm test"
+    "prepublishOnly": "npm test",
+    "build": "node ../tools/build.mjs cypher-to-elements",
+    "pretest": "npm run build"
   },
   "keywords": [
     "cypher",
@@ -36,11 +42,11 @@
     "node": ">=18"
   },
   "sideEffects": false,
-  "dependencies": {},
   "devDependencies": {
+    "@relate/relate-wasm": "^1.7.0",
     "cytoscape": "^3.30.0",
-    "neo4j-driver": "^5.25.0",
-    "@relate/relate-wasm": "^1.7.0"
+    "esbuild": "^0.28.2",
+    "neo4j-driver": "^5.25.0"
   },
   "repository": {
     "type": "git",

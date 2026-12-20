@@ -11,6 +11,10 @@ anything else that returns nodes and relationships.
 npm install cypher-to-elements
 ```
 
+Also as CommonJS (`require("cypher-to-elements")` is the function) and as one
+file for a `<script>` tag, which defines `window.cypherToElements`:
+`<script src="https://cdn.jsdelivr.net/npm/cypher-to-elements"></script>`.
+
 ```js
 import cytoscape from "cytoscape";
 import { cypherToElements } from "cypher-to-elements";
@@ -149,6 +153,8 @@ row.
 **Integration, Cytoscape (6)** — a real headless Cytoscape instance accepts the
 elements, keeps the data, exposes labels as selectable classes, loads dropped
 and stubbed dangling edges, honours custom ids, and runs a layout.
+
+**Builds (2)** — the `require()` and script-tag files, built from the source.
 
 **Integration, Relate (4)** — the real Relate engine (WebAssembly, in Node):
 relationships, variable-length paths and relationships-only results, converted

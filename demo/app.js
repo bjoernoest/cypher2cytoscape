@@ -1,8 +1,8 @@
 import init, * as relate from "@relate/relate-wasm";
 import cytoscape from "cytoscape";
-import cypher from "cytoscape-cypher";
+import cypher, { expandQuery } from "cytoscape-cypher";
 import { openBundle } from "./relate-db.js";
-import { EXAMPLES, EXPAND, LABELS, TYPES } from "./queries.js";
+import { EXAMPLES, LABELS, TYPES } from "./queries.js";
 
 cytoscape.use(cypher);
 
@@ -206,11 +206,12 @@ cy.on("tap", (e) => { if (e.target === cy) showDetails(null); });
 
 cy.on("dbltap", "node", (e) => {
   const node = e.target;
-  // Relate's element ids are its numeric node ids (stubs carry the same id).
-  const id = Number(node.id());
-  if (!Number.isInteger(id)) return;
-  const params = { id, labels: checked("labels"), types: checked("types") };
-  load(EXPAND, params, { replace: false, around: node.position(), filter: false });
+  // Relate's element ids here are its numeric node ids (stubs carry the same
+  // id), which expandQuery recognises and matches with id(n).
+  const { query, params } = expandQuery(node.id(), {
+    labels: checked("labels"), types: checked("types"),
+  });
+  load(query, params, { replace: false, around: node.position(), filter: false });
   showDetails(node);
 });
 

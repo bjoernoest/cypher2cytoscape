@@ -4,7 +4,7 @@ name: pages
 on:
   push:
     branches: [main]
-    paths: [demo/**, cypher-to-elements/cypher-to-elements.js, cytoscape-cypher/cytoscape-cypher.js, examples/js/**, .github/workflows/pages.yml]
+    paths: [demo/**, cypher-to-elements/cypher-to-elements.js, cytoscape-cypher/cytoscape-cypher.js, examples/js/**, tools/build.mjs, .github/workflows/pages.yml]
   workflow_dispatch:
 
 permissions:
@@ -24,6 +24,11 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}demo/
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Build the script-tag bundles
+        run: npm run build -w cypher-to-elements -w cytoscape-cypher
       - name: Assemble the site
         # Only what the pages load. The import maps use relative paths
         # (../cypher-to-elements/...), so the folder layout is kept.
@@ -33,7 +38,8 @@ jobs:
              demo/graph.rl demo/graph.cypher demo/screenshot.jpg _site/demo/
           cp cypher-to-elements/cypher-to-elements.js _site/cypher-to-elements/
           cp cytoscape-cypher/cytoscape-cypher.js _site/cytoscape-cypher/
-          cp examples/js/minimal.html _site/examples/js/
+          cp -r cytoscape-cypher/dist _site/cytoscape-cypher/
+          cp examples/js/minimal.html examples/js/script-tag.html _site/examples/js/
           printf '<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=demo/"><title>cypher2cytoscape</title><a href="demo/">cypher2cytoscape demo</a>\n' > _site/index.html
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5

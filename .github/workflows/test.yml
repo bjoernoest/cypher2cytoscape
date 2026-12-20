@@ -3,9 +3,24 @@ on: [push, pull_request]
 jobs:
   js:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [18, 20, 22]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22 }
+        with: { node-version: "${{ matrix.node }}", cache: npm }
       - run: npm ci
-      - run: npm test --workspaces
+      # Builds the dist/ bundles first (pretest), then the converter, the
+      # extension, the bundles, and the demo against the real Relate engine.
+      - run: npm test
+      - run: npm run typecheck
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install ".[test]"
+      - run: pytest
+      - run: python examples/cafa5/test_neo4j_load.py

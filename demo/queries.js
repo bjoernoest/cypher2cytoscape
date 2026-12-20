@@ -3,14 +3,8 @@
  * against graph.rl so the page cannot ship a broken example.
  */
 
-/**
- * Neighbourhood of one node, by Relate's numeric id (the element id), pulling
- * only the chosen relationship types and neighbour labels. Filtering in the
- * query means the rest is never fetched.
- */
-export const EXPAND =
-  "MATCH (n)-[r]-(m) WHERE id(n) = $id AND type(r) IN $types " +
-  "AND any(l IN labels(m) WHERE l IN $labels) RETURN n, r, m";
+// Expansion uses expandQuery from cytoscape-cypher: the neighbourhood of one
+// node, with the chosen types and labels filtered in the query itself.
 
 /** What the open database holds, to offer as choices. */
 export const LABELS = "MATCH (n) UNWIND labels(n) AS l RETURN DISTINCT l ORDER BY l";

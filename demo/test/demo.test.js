@@ -10,7 +10,8 @@ import * as relate from "@relate/relate-wasm";
 import cytoscape from "cytoscape";
 import cypher from "cytoscape-cypher";
 import { openBundle } from "../relate-db.js";
-import { EXAMPLES, EXPAND, LABELS, TYPES } from "../queries.js";
+import { expandQuery } from "cytoscape-cypher";
+import { EXAMPLES, LABELS, TYPES } from "../queries.js";
 
 const require = createRequire(import.meta.url);
 relate.initSync({ module: readFileSync(require.resolve("@relate/relate-wasm/relate_bg.wasm")) });
@@ -54,7 +55,7 @@ test("double-click expansion merges into what is on screen", () => {
   cy.loadCypher(db.query(EXAMPLES[0].query).rows);
   const before = cy.elements().length;
   const austria = cy.nodes().filter((n) => n.data("iso") === "AT");
-  const { stats } = cy.loadCypher(db.query(EXPAND, { id: Number(austria.id()), ...ALL }).rows);
+  const { stats } = cy.loadCypher(db.query(...Object.values(expandQuery(austria.id(), ALL))).rows);
   assert.ok(stats.alreadyPresent > 0);
   assert.ok(cy.elements().length > before);
   assert.ok(cy.nodes().some((n) => n.data("name") === "Hungary"));
@@ -76,7 +77,7 @@ test("a stubbed endpoint is filled in by a later expansion", () => {
   assert.equal(first.stats.danglingEdges, 30);
   assert.equal(cy.nodes(".stub").length, 16);
   const stub = cy.nodes(".stub")[0];
-  cy.loadCypher(db.query(EXPAND, { id: Number(stub.id()), ...ALL }).rows);
+  cy.loadCypher(db.query(...Object.values(expandQuery(stub.id(), ALL))).rows);
   assert.equal(cy.getElementById(stub.id()).hasClass("Country"), true);
 });
 
@@ -95,7 +96,7 @@ test("expansion pulls only the chosen labels and types", () => {
   const cy = fresh();
   cy.loadCypher(db.query("MATCH (c:Country {iso: 'DE'}) RETURN c").rows);
   const germany = Number(cy.nodes()[0].id());
-  cy.loadCypher(db.query(EXPAND, { id: germany, labels: ["Country"], types: ["BORDERS"] }).rows);
+  cy.loadCypher(db.query(...Object.values(expandQuery(germany, { labels: ["Country"], types: ["BORDERS"] }))).rows);
   assert.equal(cy.nodes().length, 10);
   assert.ok(cy.edges().every((e) => e.data("type") === "BORDERS"));
 });
@@ -108,4 +109,11 @@ test("a run with filters leaves the rest out and says so", () => {
   assert.equal(cy.nodes(".City").length, 0);
   assert.equal(cy.edges().length, 23);
   assert.ok(stats.filtered.nodes > 0 && stats.filtered.edges > 0);
+});
+
+test("cy.expandCypher works with Relate directly", async () => {
+  const cy = fresh();
+  cy.loadCypher(db.query("MATCH (c:Country {iso: 'AT'}) RETURN c").rows);
+  const { stats } = await cy.expandCypher(cy.nodes()[0], (q, p) => db.query(q, p), { types: ["BORDERS"] });
+  assert.equal(stats.addedNodes, 7);   // DE, IT, CH, CZ, SK, HU, SI
 });

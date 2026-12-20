@@ -10,16 +10,20 @@ same database you would draw with `cytoscape-cypher`, you can train on here.
 | `pyg_load.py` | turns that snapshot into a PyG `HeteroData`, and maps row indices back to database keys |
 
 ```bash
-pip install neo4j pyyaml numpy pyarrow        # export
-pip install torch torch_geometric             # load
+pip install "cypher2cytoscape-export @ git+https://github.com/bjoernoest/cypher2cytoscape"
+pip install "cypher2cytoscape-export[pyg] @ git+https://github.com/bjoernoest/cypher2cytoscape"   # with PyG
 ```
+
+That installs the `neo4j-export` command and the `neo4j_export` and
+`pyg_load` modules. Or use the two files directly: they need `neo4j pyyaml
+numpy pyarrow`, plus `torch torch_geometric` for loading.
 
 ## Export
 
 ```bash
 export NEO4J_PASSWORD=...
-python scripts/neo4j_export.py --config schema.yaml --uri bolt://localhost:7687
-python scripts/neo4j_export.py --config schema.yaml --print-queries   # see the Cypher, run nothing
+neo4j-export --config schema.yaml --uri bolt://localhost:7687
+neo4j-export --config schema.yaml --print-queries   # see the Cypher, run nothing
 ```
 
 The schema is the only place the graph is described; the script hardcodes no
@@ -66,6 +70,19 @@ emails = keys_for("export/people_2026_12", "Person")      # index -> key
 
 `keys_for` is how a prediction on row 512 becomes a statement about a real
 node again.
+
+## Tests
+
+```bash
+pytest
+```
+
+The export runs end to end against an in-memory stand-in for a Neo4j session
+that answers the exporter's own queries. It uses a page size of 2, so the tests
+cover multi-page exports, a node with more edges than one page, duplicate keys,
+edges to unknown nodes, feature dimensions and config errors. Then
+`pyg_load` reads the snapshot back. The `HeteroData` test runs only where
+`torch_geometric` is installed.
 
 ## Worked example
 
