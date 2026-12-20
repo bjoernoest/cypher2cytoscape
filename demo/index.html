@@ -46,6 +46,11 @@
   .seg label { padding: 5px 10px; cursor: pointer; font-size: 13px; }
   .seg input { display: none; }
   .seg label:has(input:checked) { background: var(--ink); color: #fff; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips label { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px;
+                 border: 1px solid var(--line); border-radius: 999px; font-size: 12.5px; cursor: pointer; }
+  .chips label:has(input:not(:checked)) { color: var(--muted); text-decoration: line-through; }
+  .chips input { margin: 0; }
   .check { display: flex; gap: 6px; align-items: center; font-size: 13px; }
   #report { font-size: 13px; border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; background: var(--bg); }
   #report dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0; }
@@ -94,6 +99,14 @@
     <div>
       <label class="h" for="query">Cypher</label>
       <textarea id="query" spellcheck="false"></textarea>
+    </div>
+    <div>
+      <label class="h">Pull these nodes</label>
+      <div class="chips" id="labels"></div>
+      <label class="h" style="margin-top:10px">and these relationships</label>
+      <div class="chips" id="types"></div>
+      <p class="note">Applied to every run (<code>nodeLabels</code>, <code>edgeTypes</code>) and to
+        double-click expansion, where the query itself is filtered.</p>
     </div>
     <div>
       <label class="h">Edges whose endpoints are missing</label>

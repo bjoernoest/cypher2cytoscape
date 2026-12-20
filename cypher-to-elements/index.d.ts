@@ -51,6 +51,8 @@ export interface ConversionStats {
     edgesWithoutId: number;
     edgesWithoutEndpoints: number;
   };
+  /** Left out by nodeLabels / edgeTypes (edges include those to a left-out node). */
+  filtered: { nodes: number; edges: number };
   /** One entry per dangling edge, whatever the danglingEdges mode. */
   dangling: DanglingEdge[];
 }
@@ -68,6 +70,13 @@ export interface ConversionOptions {
   classes?: boolean;
   /** true for all properties, false for none, or an allow-list. */
   properties?: boolean | string[];
+  /**
+   * Keep only these nodes: labels (a node with any of them is kept) or a
+   * predicate. Edges to a node left out are left out too, not counted dangling.
+   */
+  nodeLabels?: string[] | ((node: any) => boolean) | null;
+  /** Keep only these relationships: types, or a predicate. */
+  edgeTypes?: string[] | ((relationship: any) => boolean) | null;
   /**
    * What to do with an edge whose endpoints were not returned.
    * "drop" (default) omits it, "stub" synthesises a `.stub` node, "error"

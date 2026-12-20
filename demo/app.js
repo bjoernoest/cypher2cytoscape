@@ -2,7 +2,7 @@ import init, * as relate from "@relate/relate-wasm";
 import cytoscape from "cytoscape";
 import cypher from "cytoscape-cypher";
 import { openBundle } from "./relate-db.js";
-import { EXAMPLES, EXPAND } from "./queries.js";
+import { EXAMPLES, EXPAND, LABELS, TYPES } from "./queries.js";
 
 cytoscape.use(cypher);
 
@@ -55,14 +55,48 @@ function danglingMode() {
   return document.querySelector("input[name=dangling]:checked").value;
 }
 
+// ---------------------------------------------------------------------------
+// which labels and types to pull
+// ---------------------------------------------------------------------------
+
+const checked = (box) => [...$(box).querySelectorAll("input:checked")].map((i) => i.value);
+const all = (box) => [...$(box).querySelectorAll("input")].map((i) => i.value);
+
+/** For loadCypher: null when everything is ticked, so nothing is filtered. */
+function chosen(box) {
+  const on = checked(box);
+  return on.length === all(box).length ? null : on;
+}
+
+/** Offer the labels and types the open database actually holds. */
+function fillChoices() {
+  for (const [box, query, key] of [["labels", LABELS, "l"], ["types", TYPES, "t"]]) {
+    $(box).innerHTML = "";
+    for (const row of db.query(query).rows) {
+      const label = document.createElement("label");
+      const input = Object.assign(document.createElement("input"),
+        { type: "checkbox", value: row[key], checked: true });
+      label.append(input, row[key]);
+      $(box).append(label);
+    }
+  }
+}
+
 /** Query Relate, merge the rows into the graph, lay out, report. */
-function load(query, params, { replace, around } = {}) {
+function load(query, params, { replace, around, filter = true } = {}) {
   let result;
   let rows;
   let ms;
   try {
     ({ rows, ms } = db.query(query, params));
-    result = cy.loadCypher(rows, { replace, danglingEdges: danglingMode() });
+    result = cy.loadCypher(rows, {
+      replace,
+      danglingEdges: danglingMode(),
+      // Expansion filters in the query instead, so the expanded node itself
+      // is never left out.
+      nodeLabels: filter ? chosen("labels") : null,
+      edgeTypes: filter ? chosen("types") : null,
+    });
   } catch (err) {
     report({ error: err.message });
     return;
@@ -105,6 +139,8 @@ function report({ stats, rows, ms, error }) {
     ["added", `${stats.addedNodes} nodes, ${stats.addedEdges} edges`],
     ["already on screen", stats.alreadyPresent],
   ];
+  const left = stats.filtered.nodes + stats.filtered.edges;
+  if (left) lines.push(["left out by your choice", `${stats.filtered.nodes} nodes, ${stats.filtered.edges} edges`]);
   if (stats.resolvedInGraph) lines.push(["endpoints found on screen", stats.resolvedInGraph]);
   if (stats.upgradedStubs) lines.push(["stubs filled in", stats.upgradedStubs]);
   if (stats.stubNodes) lines.push(["stub nodes added", stats.stubNodes]);
@@ -173,7 +209,8 @@ cy.on("dbltap", "node", (e) => {
   // Relate's element ids are its numeric node ids (stubs carry the same id).
   const id = Number(node.id());
   if (!Number.isInteger(id)) return;
-  load(EXPAND, { id }, { replace: false, around: node.position() });
+  const params = { id, labels: checked("labels"), types: checked("types") };
+  load(EXPAND, params, { replace: false, around: node.position(), filter: false });
   showDetails(node);
 });
 
@@ -184,6 +221,7 @@ $("file").addEventListener("change", async (e) => {
     const next = openBundle(relate, new Uint8Array(await file.arrayBuffer()));
     db?.close();
     db = next;
+    fillChoices();
     cy.elements().remove();
     $("query").value = "MATCH (a)-[r]->(b)\nRETURN a, r, b\nLIMIT 100";
     $("example-note").textContent = `Opened ${file.name}.`;
@@ -206,6 +244,7 @@ try {
     }),
   ]);
   db = openBundle(relate, new Uint8Array(bytes));
+  fillChoices();
   $("status").remove();
   $("run").disabled = false;
   $("run").click();

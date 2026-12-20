@@ -10,7 +10,7 @@ import * as relate from "@relate/relate-wasm";
 import cytoscape from "cytoscape";
 import cypher from "cytoscape-cypher";
 import { openBundle } from "../relate-db.js";
-import { EXAMPLES, EXPAND } from "../queries.js";
+import { EXAMPLES, EXPAND, LABELS, TYPES } from "../queries.js";
 
 const require = createRequire(import.meta.url);
 relate.initSync({ module: readFileSync(require.resolve("@relate/relate-wasm/relate_bg.wasm")) });
@@ -19,6 +19,10 @@ cytoscape.use(cypher);
 const bundle = readFileSync(new URL("../graph.rl", import.meta.url));
 const db = openBundle(relate, new Uint8Array(bundle));
 const fresh = () => cytoscape({ headless: true });
+const ALL = {
+  labels: db.query(LABELS).rows.map((r) => r.l),
+  types: db.query(TYPES).rows.map((r) => r.t),
+};
 
 test("graph.rl opens in the browser build and holds the seed", () => {
   const { rows } = db.query("MATCH (n) WITH count(n) AS n MATCH ()-[r]->() RETURN n, count(r) AS r");
@@ -50,7 +54,7 @@ test("double-click expansion merges into what is on screen", () => {
   cy.loadCypher(db.query(EXAMPLES[0].query).rows);
   const before = cy.elements().length;
   const austria = cy.nodes().filter((n) => n.data("iso") === "AT");
-  const { stats } = cy.loadCypher(db.query(EXPAND, { id: Number(austria.id()) }).rows);
+  const { stats } = cy.loadCypher(db.query(EXPAND, { id: Number(austria.id()), ...ALL }).rows);
   assert.ok(stats.alreadyPresent > 0);
   assert.ok(cy.elements().length > before);
   assert.ok(cy.nodes().some((n) => n.data("name") === "Hungary"));
@@ -72,10 +76,36 @@ test("a stubbed endpoint is filled in by a later expansion", () => {
   assert.equal(first.stats.danglingEdges, 30);
   assert.equal(cy.nodes(".stub").length, 16);
   const stub = cy.nodes(".stub")[0];
-  cy.loadCypher(db.query(EXPAND, { id: Number(stub.id()) }).rows);
+  cy.loadCypher(db.query(EXPAND, { id: Number(stub.id()), ...ALL }).rows);
   assert.equal(cy.getElementById(stub.id()).hasClass("Country"), true);
 });
 
 test("engine errors are raised, not returned as empty rows", () => {
   assert.throws(() => db.query("MATCH (n RETURN n"));
+});
+
+test("the choices come from the database", () => {
+  assert.deepEqual(ALL, {
+    labels: ["City", "Country", "River"],
+    types: ["BORDERS", "CAPITAL_OF", "FLOWS_THROUGH", "ON"],
+  });
+});
+
+test("expansion pulls only the chosen labels and types", () => {
+  const cy = fresh();
+  cy.loadCypher(db.query("MATCH (c:Country {iso: 'DE'}) RETURN c").rows);
+  const germany = Number(cy.nodes()[0].id());
+  cy.loadCypher(db.query(EXPAND, { id: germany, labels: ["Country"], types: ["BORDERS"] }).rows);
+  assert.equal(cy.nodes().length, 10);
+  assert.ok(cy.edges().every((e) => e.data("type") === "BORDERS"));
+});
+
+test("a run with filters leaves the rest out and says so", () => {
+  const cy = fresh();
+  const everything = EXAMPLES.find((e) => e.title === "Everything").query;
+  const { stats } = cy.loadCypher(db.query(everything).rows,
+    { nodeLabels: ["Country", "River"], edgeTypes: ["FLOWS_THROUGH"], danglingEdges: "error" });
+  assert.equal(cy.nodes(".City").length, 0);
+  assert.equal(cy.edges().length, 23);
+  assert.ok(stats.filtered.nodes > 0 && stats.filtered.edges > 0);
 });

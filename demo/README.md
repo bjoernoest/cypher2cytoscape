@@ -23,6 +23,10 @@ What it shows:
 - **Dangling edges.** "Borders only" returns relationships without their
   nodes. Pick `drop`, `stub` (dashed placeholders) or `error`. Expanding a stub
   fills it in where it stands.
+- **Choosing what to pull.** Checkboxes list the labels and relationship
+  types the open database holds. Unticked ones are left out of every run
+  (`nodeLabels`, `edgeTypes`) and are not fetched at all on expansion, where
+  the query filters them.
 - **The report.** Every run shows what `loadCypher` returned: added, already
   present, resolved on screen, stubbed, dropped.
 - **Your own data.** "Open your own database" loads any `.rl` file into the page.

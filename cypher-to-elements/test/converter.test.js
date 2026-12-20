@@ -330,3 +330,43 @@ test("handles Query-API elementId entities", () => {
   assert.equal(stats.danglingEdges, 0);
   assert.equal(elements.edges[0].data.source, "4:rl-id:n0");
 });
+
+// --- choosing which nodes and edges to keep --------------------------------
+
+{
+  const n = (id, label) => ({ id, labels: [label], properties: { name: `${label}${id}` } });
+  const r = (id, type, a, b) => ({ id, type, startNodeId: a, endNodeId: b, properties: {} });
+  const rows = [
+    { a: n(1, "Country"), r: r(10, "BORDERS", 1, 2), b: n(2, "Country") },
+    { a: n(3, "City"), r: r(11, "CAPITAL_OF", 3, 1), b: n(1, "Country") },
+    { a: n(4, "River"), r: r(12, "FLOWS_THROUGH", 4, 2), b: n(2, "Country") },
+  ];
+
+  test("nodeLabels keeps only those labels, and their edges go quietly", () => {
+    const { elements, stats } = cypherToElements(rows, { nodeLabels: ["Country"], danglingEdges: "error" });
+    assert.deepEqual(elements.nodes.map((x) => x.data.id).sort(), ["1", "2"]);
+    assert.deepEqual(elements.edges.map((x) => x.data.type), ["BORDERS"]);
+    assert.deepEqual(stats.filtered, { nodes: 2, edges: 2 });
+    assert.equal(stats.danglingEdges, 0);
+  });
+
+  test("edgeTypes keeps only those relationship types", () => {
+    const { elements, stats } = cypherToElements(rows, { edgeTypes: ["CAPITAL_OF", "BORDERS"] });
+    assert.deepEqual(elements.edges.map((x) => x.data.type).sort(), ["BORDERS", "CAPITAL_OF"]);
+    assert.equal(elements.nodes.length, 4, "nodes are kept; only the edge is left out");
+    assert.equal(stats.filtered.edges, 1);
+  });
+
+  test("filters accept predicates", () => {
+    const { elements } = cypherToElements(rows, {
+      nodeLabels: (node) => node.properties.name !== "Country2",
+      edgeTypes: (rel) => rel.type !== "CAPITAL_OF",
+    });
+    assert.equal(elements.nodes.some((x) => x.data.id === "2"), false);
+    assert.equal(elements.edges.length, 0);
+  });
+
+  test("a bad filter is refused", () => {
+    assert.throws(() => cypherToElements(rows, { nodeLabels: "Country" }), /nodeLabels/);
+  });
+}

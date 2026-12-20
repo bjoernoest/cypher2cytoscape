@@ -115,3 +115,14 @@ test("converter options pass through", () => {
 test("rejects a bad danglingEdges value", () => {
   assert.throws(() => mk().loadCypher(FULL, { danglingEdges: "nope" }), TypeError);
 });
+
+test("nodeLabels and edgeTypes choose what is pulled onto the graph", () => {
+  const cy = mk();
+  const { stats } = cy.loadCypher(FULL, { nodeLabels: ["Gene"], danglingEdges: "error" });
+  assert.equal(cy.nodes().length, 1);
+  assert.equal(cy.edges().length, 0);
+  assert.deepEqual(stats.filtered, { nodes: 1, edges: 1 });
+  cy.loadCypher(FULL, { edgeTypes: ["SOMETHING_ELSE"] });
+  assert.equal(cy.nodes().length, 2);
+  assert.equal(cy.edges().length, 0);
+});

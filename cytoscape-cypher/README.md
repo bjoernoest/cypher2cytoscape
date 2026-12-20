@@ -25,6 +25,23 @@ Without a bundler, map the bare imports in an import map (see
 [`demo/index.html`](../demo/index.html)). If Cytoscape is already a global when the
 extension loads, it registers itself.
 
+## Choosing what to pull
+
+Pass the node labels and relationship types you want; everything else in the
+rows is left out. Edges to a left-out node go with it and are not reported as
+dangling, so this is safe with `danglingEdges: "error"`.
+
+```js
+cy.loadCypher(records, {
+  nodeLabels: ["Gene", "Term"],            // or (node) => boolean
+  edgeTypes: ["ANNOTATED_TO"],             // or (rel) => boolean
+});
+```
+
+`stats.filtered` says how many nodes and edges were left out. Filtering here
+saves drawing, not transfer: to fetch less, filter in the Cypher as well (the
+[demo](../demo) does both).
+
 ## It merges
 
 Results are added to the graph, not swapped in. Ids already present are left
@@ -63,7 +80,7 @@ and `resolvedInGraph`. Dropping is quiet by design, so look at `stats.dangling`.
 ## Tests
 
 ```bash
-npm test      # 12 tests, headless Cytoscape, no database needed
+npm test      # 13 tests, headless Cytoscape, no database needed
 ```
 
 Merging, neighbourhood expansion, all three dangling modes, stubs filled in by a

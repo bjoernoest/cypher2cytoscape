@@ -57,6 +57,20 @@ not in the graph.
   (Relate, legacy Neo4j `identity`) would give node 0 and relationship 0 the
   same id. Numeric relationship ids are prefixed `rel:`; string ids are not.
 
+## Choosing which nodes and edges to keep
+
+```js
+const { elements, stats } = cypherToElements(records, {
+  nodeLabels: ["Person", "City"],   // a node with any of these labels is kept
+  edgeTypes: ["LIVES_IN"],          // or a predicate: (rel) => rel.properties.weight > 0.5
+});
+stats.filtered;                     // { nodes, edges } left out
+```
+
+An edge to a node that `nodeLabels` left out goes with it, and is not counted
+as dangling. This trims what is drawn; to fetch less from the database, also
+filter in the query.
+
 ## Dangling edges
 
 Cytoscape throws on an edge whose endpoints are absent, and that is the usual
@@ -89,6 +103,8 @@ Always look at `stats` — dropping is quiet by design:
 | `nodeLabel(node)` / `edgeLabel(rel)` | derived | display label |
 | `classes` | `true` | labels and type into `classes` |
 | `properties` | `true` | `true`, `false`, or an allow-list |
+| `nodeLabels` | `null` (all) | labels to keep, or `(node) => boolean` |
+| `edgeTypes` | `null` (all) | relationship types to keep, or `(rel) => boolean` |
 | `danglingEdges` | `"drop"` | `"drop"` / `"stub"` / `"error"` |
 | `stubPrefix` | `"stub:"` | label prefix for synthesised nodes |
 | `numericEdgePrefix` | `"rel:"` | prefix for numeric relationship ids |
@@ -124,8 +140,8 @@ npm test                 # unit + integration
 npm run test:unit        # unit only, zero dependencies
 ```
 
-**Unit (30)** — dedup, every path shape, nested `collect()`, all three dangling
-modes and their counts, late-arriving endpoints, custom ids, parallel edges,
+**Unit (34)** — dedup, every path shape, nested `collect()`, all three dangling
+modes and their counts, label and type filters, late-arriving endpoints, custom ids, parallel edges,
 self-loops, node/relationship id collisions, integer coercion and precision,
 class sanitisation, every row shape, each Relate shape, and a self-referencing
 row.

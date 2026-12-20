@@ -10,6 +10,8 @@ First release of `cypher-to-elements` and `cytoscape-cypher`.
 
 - Cypher rows to Cytoscape.js `{ nodes, edges }`, recognised by shape: no driver import.
 - Deduplication, path expansion (every driver's path shape), entities nested in maps and lists.
+- `nodeLabels` / `edgeTypes`: keep only the chosen labels and relationship types (arrays or
+  predicates); edges to a left-out node go with it, and `stats.filtered` counts what was left out.
 - Dangling edges: `"drop"` (default), `"stub"` or `"error"`, with every one reported in `stats.dangling`.
 - Driver integers unwrapped; values beyond 2^53 become strings instead of losing precision.
 - Relate support, checked against the real engine: the WebAssembly build's
@@ -27,6 +29,7 @@ First release of `cypher-to-elements` and `cytoscape-cypher`.
 
 ### Repository
 
-- `demo/`: a Relate database queried in the browser, with expansion and the dangling-edge modes.
+- `demo/`: a Relate database queried in the browser, with expansion, label/type choices and the
+  dangling-edge modes.
 - `examples/js/`: a minimal page, and Node scripts for Relate and Neo4j.
 - `scripts/`: Neo4j to Parquet to PyTorch Geometric, with its own README.

@@ -49,6 +49,23 @@ a server.
 python3 -m http.server 8080    # from this folder, then open http://localhost:8080/demo/
 ```
 
+## Choosing what to pull
+
+Name the node labels and relationship types you want; the rest of the rows is
+left out, and edges to a left-out node go with it instead of being reported as
+dangling.
+
+```js
+cy.loadCypher(records, {
+  nodeLabels: ["Gene", "Term"],          // or (node) => boolean
+  edgeTypes: ["ANNOTATED_TO"],           // or (rel) => boolean
+});
+```
+
+That trims what is drawn. To fetch less, filter in the Cypher too, e.g.
+`WHERE type(r) IN $types AND any(l IN labels(m) WHERE l IN $labels)`. The demo
+does both, with checkboxes built from the labels and types in the database.
+
 ## What it accepts
 
 Values are recognised by shape, so no driver is imported.
@@ -83,7 +100,7 @@ example. The JavaScript packages do not depend on them.
 
 ```bash
 npm install          # workspaces: both packages and the demo
-npm test             # 66 tests: converter, extension, demo against graph.rl
+npm test             # 74 tests: converter, extension, demo against graph.rl
 npm run build:demo   # rebuild demo/graph.rl from demo/graph.cypher
 python examples/cafa5/test_neo4j_load.py
 ```

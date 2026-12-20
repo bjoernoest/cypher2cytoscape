@@ -26,6 +26,14 @@ const DEFAULTS = {
   classes: true,
   /** true (all), false (none), or an array of property names. */
   properties: true,
+  /**
+   * Which nodes to keep: an array of labels (a node with any of them is kept)
+   * or a predicate `(node) => boolean`. null keeps all. Edges to a node left
+   * out this way are left out too, and are not counted as dangling.
+   */
+  nodeLabels: null,
+  /** Which relationships to keep: an array of types, or `(rel) => boolean`. */
+  edgeTypes: null,
   /** "drop" | "stub" | "error" -- edges whose endpoints are absent. */
   danglingEdges: "drop",
   /** Prefix applied to synthesised stub node ids. */
@@ -246,6 +254,17 @@ function rowValues(row) {
   return [row];
 }
 
+/** Turn an allow-list or predicate into a predicate; null allows all. */
+function allowFilter(spec, name, pick) {
+  if (spec === null || spec === undefined) return () => true;
+  if (typeof spec === "function") return (v) => Boolean(spec(v));
+  if (Array.isArray(spec)) {
+    const allowed = new Set(spec.map(String));
+    return (v) => pick(v).some((x) => allowed.has(x));
+  }
+  throw new TypeError(`${name} must be an array, a function or null`);
+}
+
 // ---------------------------------------------------------------------------
 // main
 // ---------------------------------------------------------------------------
@@ -264,6 +283,10 @@ export function cypherToElements(rows, options = {}) {
     );
   }
 
+  const keepNode = allowFilter(opts.nodeLabels, "nodeLabels", (n) => n.labels);
+  const keepRel = allowFilter(opts.edgeTypes, "edgeTypes", (r) => [r.type]);
+  const excluded = new Set();   // ids of nodes left out by nodeLabels
+
   const nodes = new Map();      // assigned id -> CyElement
   const aliases = new Map();    // native elementId/identity -> assigned id
   const rels = new Map();       // id -> { element, source, target }
@@ -276,7 +299,9 @@ export function cypherToElements(rows, options = {}) {
     danglingEdges: 0,
     stubNodes: 0,
     skipped: { nodesWithoutId: 0, edgesWithoutId: 0, edgesWithoutEndpoints: 0 },
+    filtered: { nodes: 0, edges: 0 },
   };
+  const filteredEdges = new Set();
 
   const sink = {
     node(n) {
@@ -287,6 +312,14 @@ export function cypherToElements(rows, options = {}) {
       }
       if (nodes.has(id)) {
         stats.duplicateNodes++;
+        return;
+      }
+      if (excluded.has(id)) return;
+      if (!keepNode(n)) {
+        excluded.add(id);
+        const native = idString(n.elementId ?? n.identity ?? n.id);
+        if (native !== null) excluded.add(native);
+        stats.filtered.nodes++;
         return;
       }
       const props = pickProperties(n.properties, opts);
@@ -327,6 +360,12 @@ export function cypherToElements(rows, options = {}) {
         stats.duplicateEdges++;
         return;
       }
+      if (filteredEdges.has(id)) return;
+      if (!keepRel(r)) {
+        filteredEdges.add(id);
+        stats.filtered.edges++;
+        return;
+      }
       const { source, target } = relEndpoints(r);
       if (source === null || target === null) {
         stats.skipped.edgesWithoutEndpoints++;
@@ -359,6 +398,12 @@ export function cypherToElements(rows, options = {}) {
   const edges = [];
   const dangling = [];
   for (const { element, source, target } of rels.values()) {
+    // An edge to a node that nodeLabels left out goes with it: that is the
+    // caller's choice, not a missing endpoint.
+    if (excluded.has(source) || excluded.has(target)) {
+      stats.filtered.edges++;
+      continue;
+    }
     const src = resolve(source);
     const tgt = resolve(target);
     const missing = [];
