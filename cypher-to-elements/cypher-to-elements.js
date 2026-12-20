@@ -30,6 +30,13 @@ const DEFAULTS = {
   danglingEdges: "drop",
   /** Prefix applied to synthesised stub node ids. */
   stubPrefix: "stub:",
+  /**
+   * Prefix for relationship ids that are bare numbers. Engines that number
+   * nodes and relationships separately (Relate, legacy Neo4j `identity`) would
+   * otherwise give node 0 and relationship 0 the same id, which Cytoscape
+   * rejects. String ids (Neo4j 5 elementId) and custom edgeId are left alone.
+   */
+  numericEdgePrefix: "rel:",
 };
 
 const LABEL_CANDIDATES = ["name", "title", "label", "symbol", "id"];
@@ -114,10 +121,16 @@ export function isRelationshipLike(v) {
   return (
     v.startNodeElementId !== undefined ||
     v.endNodeElementId !== undefined ||
+    v.startElementId !== undefined ||
+    v.endElementId !== undefined ||
+    v.startId !== undefined ||
+    v.endId !== undefined ||
     v.startNodeId !== undefined ||
     v.endNodeId !== undefined ||
     v.startNode !== undefined ||
     v.endNode !== undefined ||
+    v.start_node !== undefined ||
+    v.end_node !== undefined ||
     v.start !== undefined ||
     v.end !== undefined
   );
@@ -142,10 +155,12 @@ function nodeIdentity(node, opts) {
 function relEndpoints(rel) {
   return {
     source: idString(
-      rel.startNodeElementId ?? rel.startNodeId ?? rel.startNode ?? rel.start
+      rel.startNodeElementId ?? rel.startElementId ?? rel.startNodeId ??
+        rel.startId ?? rel.startNode ?? rel.start_node ?? rel.start
     ),
     target: idString(
-      rel.endNodeElementId ?? rel.endNodeId ?? rel.endNode ?? rel.end
+      rel.endNodeElementId ?? rel.endElementId ?? rel.endNodeId ??
+        rel.endId ?? rel.endNode ?? rel.end_node ?? rel.end
     ),
   };
 }
@@ -294,9 +309,16 @@ export function cypherToElements(rows, options = {}) {
 
     rel(r) {
       const custom = opts.edgeId ? opts.edgeId(r) : null;
-      const id = custom !== null && custom !== undefined
-        ? String(custom)
-        : idString(r.elementId ?? r.identity ?? r.id);
+      let id;
+      if (custom !== null && custom !== undefined) {
+        id = String(custom);
+      } else {
+        const native = r.elementId ?? r.identity ?? r.id;
+        id = idString(native);
+        if (id !== null && typeof native !== "string") {
+          id = `${opts.numericEdgePrefix ?? ""}${id}`;
+        }
+      }
       if (id === null) {
         stats.skipped.edgesWithoutId++;
         return;
@@ -328,8 +350,11 @@ export function cypherToElements(rows, options = {}) {
 
   // Resolve endpoints only once every row has been seen: a relationship may
   // arrive before the row that carries its end nodes.
+  // Stubs made for an earlier edge are not real endpoints: a later edge to the
+  // same missing node is dangling too, and is counted as such.
+  const stubIds = new Set();
   const resolve = (id) =>
-    nodes.has(id) ? id : (aliases.has(id) ? aliases.get(id) : null);
+    nodes.has(id) && !stubIds.has(id) ? id : (aliases.has(id) ? aliases.get(id) : null);
 
   const edges = [];
   const dangling = [];
@@ -354,6 +379,7 @@ export function cypherToElements(rows, options = {}) {
             data: { id, label: `${opts.stubPrefix}${id}`, labels: [], stub: true },
             classes: "stub",
           });
+          stubIds.add(id);
           stats.stubNodes++;
         }
       }

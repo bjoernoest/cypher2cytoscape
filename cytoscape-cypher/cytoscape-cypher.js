@@ -58,11 +58,23 @@ export function loadCypher(cy, rows, options = {}) {
   const edges = elements.edges.filter(keepEdge);
 
   // Merge: never re-add an id the graph already has (Cytoscape throws on it).
+  // A stub left by an earlier call is the exception: now that the real node
+  // has arrived, it takes the real data in place, keeping position and edges.
+  const isStubInGraph = (n) => !n.data.stub && cy.getElementById(n.data.id).data("stub") === true;
+  const upgrades = nodes.filter(isStubInGraph);
   const newNodes = nodes.filter((n) => !have(n.data.id));
   const newEdges = edges.filter((e) => !have(e.data.id));
 
   let added = cy.collection();
+  let upgraded = cy.collection();
   cy.batch(() => {
+    for (const n of upgrades) {
+      const el = cy.getElementById(n.data.id);
+      el.removeData("stub");
+      el.data(n.data);
+      el.classes(n.classes ?? "");
+      upgraded = upgraded.union(el);
+    }
     added = cy.add([...newNodes, ...newEdges]);
   });
 
@@ -70,6 +82,7 @@ export function loadCypher(cy, rows, options = {}) {
 
   return {
     added,
+    upgraded,
     stats: {
       ...stats,
       danglingEdges: dangling.length,
@@ -78,7 +91,9 @@ export function loadCypher(cy, rows, options = {}) {
       resolvedInGraph: resolved.size,
       addedNodes: added.nodes().length,
       addedEdges: added.edges().length,
-      alreadyPresent: nodes.length - newNodes.length + edges.length - newEdges.length,
+      upgradedStubs: upgraded.length,
+      alreadyPresent:
+        nodes.length - newNodes.length - upgrades.length + edges.length - newEdges.length,
     },
   };
 }

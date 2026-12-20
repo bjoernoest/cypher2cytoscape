@@ -21,7 +21,9 @@ const { records } = await driver.executeQuery(
 const { added, stats } = cy.loadCypher(records, { layout: { name: "cose" } });
 ```
 
-In a plain `<script>` page, load Cytoscape first and the extension registers itself.
+Without a bundler, map the bare imports in an import map (see
+[`demo/index.html`](../demo/index.html)). If Cytoscape is already a global when the
+extension loads, it registers itself.
 
 ## It merges
 
@@ -49,12 +51,21 @@ Everything `cypher-to-elements` takes (`nodeId`, `edgeId`, labels, `classes`,
 | `layout` | `false` | a Cytoscape layout, run on the added elements only |
 | `danglingEdges` | `"drop"` | for endpoints neither returned nor already in the graph: `"drop"`, `"stub"` (synthesise a `.stub` node) or `"error"` (throw, adding nothing) |
 
-Returns `{ added, stats }`: `added` is the Cytoscape collection that was added;
-`stats` extends the converter's with `addedNodes`, `addedEdges`, `alreadyPresent`
+A stub node left by an earlier `"stub"` call is filled in when a later query
+returns the real node: it keeps its position and edges, and takes the real data
+and classes.
+
+Returns `{ added, upgraded, stats }`: `added` is the Cytoscape collection that
+was added, `upgraded` the stubs that were filled in; `stats` extends the
+converter's with `addedNodes`, `addedEdges`, `upgradedStubs`, `alreadyPresent`
 and `resolvedInGraph`. Dropping is quiet by design, so look at `stats.dangling`.
 
 ## Tests
 
 ```bash
-npm test      # headless Cytoscape, no database needed
+npm test      # 12 tests, headless Cytoscape, no database needed
 ```
+
+Merging, neighbourhood expansion, all three dangling modes, stubs filled in by a
+later call, `replace`, layout scope and option pass-through. The
+[demo](../demo)'s tests run the same calls against a real Relate database.

@@ -12,10 +12,13 @@ export interface LoadCypherOptions extends Omit<ConversionOptions, "danglingEdge
 
 export interface LoadCypherResult {
   added: CollectionReturnValue;
+  /** Stub nodes from earlier calls that this call's rows filled in, in place. */
+  upgraded: CollectionReturnValue;
   stats: ConversionStats & {
     resolvedInGraph: number;
     addedNodes: number;
     addedEdges: number;
+    upgradedStubs: number;
     alreadyPresent: number;
   };
 }

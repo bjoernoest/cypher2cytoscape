@@ -38,7 +38,8 @@
   "dependencies": {},
   "devDependencies": {
     "cytoscape": "^3.30.0",
-    "neo4j-driver": "^5.25.0"
+    "neo4j-driver": "^5.25.0",
+    "@relate/relate-wasm": "^1.7.0"
   },
   "repository": {
     "type": "git",

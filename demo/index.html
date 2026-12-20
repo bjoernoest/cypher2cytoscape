@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cypher2cytoscape demo: Cypher in the browser, drawn with Cytoscape.js</title>
+<script type="importmap">
+{
+  "imports": {
+    "@relate/relate-wasm": "https://cdn.jsdelivr.net/npm/@relate/relate-wasm@1.7.0/relate.js",
+    "cytoscape": "https://cdn.jsdelivr.net/npm/cytoscape@3.35.1/dist/cytoscape.esm.min.mjs",
+    "cypher-to-elements": "../cypher-to-elements/cypher-to-elements.js",
+    "cytoscape-cypher": "../cytoscape-cypher/cytoscape-cypher.js"
+  }
+}
+</script>
+<style>
+  :root {
+    --bg: #f7f7f5; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6b66;
+    --line: #e3e2dd; --accent: #2f5bd3; --warn: #a8540b; --bad: #b3261e;
+    --country: #2f5bd3; --city: #d9822b; --river: #1c8a85; --stub: #9a9a94;
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: var(--ink); background: var(--bg);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; display: grid; grid-template-rows: auto 1fr; }
+  header { padding: 14px 20px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  header h1 { font-size: 17px; margin: 0 0 2px; }
+  header p { margin: 0; color: var(--muted); max-width: 900px; }
+  header code { font-size: 12.5px; }
+  main { display: grid; grid-template-columns: 360px 1fr; min-height: 0; }
+  aside { border-right: 1px solid var(--line); background: var(--panel); padding: 16px 18px;
+          overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+  label.h { display: block; font-weight: 600; font-size: 12px; text-transform: uppercase;
+            letter-spacing: .04em; color: var(--muted); margin-bottom: 6px; }
+  select, textarea, button, input[type=file] { font: inherit; }
+  select { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+  textarea { width: 100%; min-height: 104px; padding: 8px 10px; border: 1px solid var(--line);
+             border-radius: 6px; font: 12.5px/1.5 ui-monospace, "SF Mono", Menlo, monospace; resize: vertical; }
+  .note { color: var(--muted); font-size: 12.5px; margin: 6px 0 0; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  button { padding: 7px 14px; border-radius: 6px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button:disabled { opacity: .5; cursor: default; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .seg label { padding: 5px 10px; cursor: pointer; font-size: 13px; }
+  .seg input { display: none; }
+  .seg label:has(input:checked) { background: var(--ink); color: #fff; }
+  .check { display: flex; gap: 6px; align-items: center; font-size: 13px; }
+  #report { font-size: 13px; border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; background: var(--bg); }
+  #report dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0; }
+  #report dt { color: var(--muted); }
+  #report dd { margin: 0; font-variant-numeric: tabular-nums; }
+  #report .err { color: var(--bad); white-space: pre-wrap; }
+  #report .warn { color: var(--warn); }
+  #details { font-size: 13px; }
+  #details table { border-collapse: collapse; width: 100%; }
+  #details td { padding: 2px 0; vertical-align: top; }
+  #details td:first-child { color: var(--muted); padding-right: 12px; white-space: nowrap; }
+  .stage { position: relative; min-height: 0; }
+  #cy { position: absolute; inset: 0; }
+  #status { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%);
+            background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+            padding: 14px 18px; max-width: 420px; text-align: center; color: var(--muted); }
+  #status.err { color: var(--bad); }
+  .legend { position: absolute; right: 14px; bottom: 12px; background: rgba(255,255,255,.92);
+            border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font-size: 12.5px;
+            display: flex; gap: 12px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+  .hint { position: absolute; left: 14px; bottom: 12px; color: var(--muted); font-size: 12.5px; }
+  footer.src { font-size: 12.5px; color: var(--muted); margin-top: auto; }
+  footer.src a { color: var(--accent); }
+  @media (max-width: 760px) {
+    main { grid-template-columns: 1fr; grid-template-rows: auto 60vh; }
+    aside { border-right: 0; border-bottom: 1px solid var(--line); }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Cypher in the browser, drawn with Cytoscape.js</h1>
+  <p>A <a href="https://github.com/relatedb/relate">Relate</a> graph database
+    (<code>graph.rl</code>, 48 KB) runs in this page as WebAssembly. Queries return
+    plain Cypher results, and <code>cy.loadCypher(rows)</code> from
+    <code>cytoscape-cypher</code> merges them into the graph. No server, no driver.</p>
+</header>
+<main>
+  <aside>
+    <div>
+      <label class="h" for="example">Example</label>
+      <select id="example"></select>
+      <p class="note" id="example-note"></p>
+    </div>
+    <div>
+      <label class="h" for="query">Cypher</label>
+      <textarea id="query" spellcheck="false"></textarea>
+    </div>
+    <div>
+      <label class="h">Edges whose endpoints are missing</label>
+      <div class="seg" role="radiogroup">
+        <label><input type="radio" name="dangling" value="drop" checked>drop</label>
+        <label><input type="radio" name="dangling" value="stub">stub</label>
+        <label><input type="radio" name="dangling" value="error">error</label>
+      </div>
+    </div>
+    <div class="row">
+      <button class="primary" id="run" disabled>Run</button>
+      <label class="check"><input type="checkbox" id="replace" checked> replace graph</label>
+      <button id="clear" disabled>Clear</button>
+    </div>
+    <div>
+      <label class="h">What loadCypher reported</label>
+      <div id="report"><span class="note">Nothing run yet.</span></div>
+    </div>
+    <div id="details"></div>
+    <div>
+      <label class="h" for="file">Open your own database</label>
+      <input type="file" id="file" accept=".rl">
+      <p class="note">A Relate <code>.rl</code> bundle with a JSON checkpoint. It stays on your machine.</p>
+    </div>
+    <footer class="src">
+      Source: <a href="https://github.com/bjoernoest/cypher2cytoscape">cypher2cytoscape</a>
+      · data: <a href="graph.cypher">graph.cypher</a>
+    </footer>
+  </aside>
+  <div class="stage">
+    <div id="cy"></div>
+    <div id="status">Loading the Relate engine (about 17 MB, cached after the first visit)…</div>
+    <div class="hint">Click a node for its properties · double-click to expand</div>
+    <div class="legend">
+      <span><i style="background:var(--country)"></i>Country</span>
+      <span><i style="background:var(--city)"></i>City</span>
+      <span><i style="background:var(--river)"></i>River</span>
+      <span><i style="background:var(--stub)"></i>stub</span>
+    </div>
+  </div>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

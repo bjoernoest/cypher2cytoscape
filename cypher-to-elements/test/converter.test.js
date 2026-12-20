@@ -268,6 +268,55 @@ test("handles Relate CLI-style {id, kind} entities", () => {
   assert.equal(elements.edges[0].data.source, "0");
   assert.equal(elements.edges[0].data.target, "1");
   assert.equal(elements.edges[0].data.since, 2020);
+  assert.equal(elements.edges[0].data.id, "rel:7");
+});
+
+test("stub mode counts every edge to a missing node, not just the first", () => {
+  const r = (id, a, b) => ({ id, type: "X", startNodeId: a, endNodeId: b, properties: {} });
+  const { elements, stats } = cypherToElements(
+    [{ r: r(1, 10, 11) }, { r: r(2, 10, 12) }, { r: r(3, 11, 12) }],
+    { danglingEdges: "stub" });
+  assert.equal(stats.danglingEdges, 3);
+  assert.equal(stats.stubNodes, 3);
+  assert.equal(elements.edges.length, 3);
+});
+
+test("handles Relate WASM entities: start_node/end_node, flat-array paths", () => {
+  const ada = { kind: "node", id: 0, labels: ["Person"], properties: { name: "Ada" } };
+  const bob = { kind: "node", id: 1, labels: ["Person"], properties: { name: "Bob" } };
+  const knows = { kind: "relationship", id: 0, type: "KNOWS",
+                  start_node: 0, end_node: 1, properties: { since: 2020 } };
+  for (const rows of [[{ a: ada, r: knows, b: bob }], [{ p: [ada, knows, bob] }]]) {
+    const { elements, stats } = cypherToElements(rows);
+    assert.equal(stats.danglingEdges, 0);
+    assert.equal(elements.edges.length, 1);
+    const e = elements.edges[0].data;
+    assert.deepEqual([e.id, e.source, e.target], ["rel:0", "0", "1"]);
+  }
+});
+
+test("handles the Relate Node client: startElementId/endElementId", () => {
+  const a = { kind: "node", elementId: "4:rl-id:n16", id: 16, labels: ["City"], properties: { name: "Berlin" } };
+  const b = { kind: "node", elementId: "4:rl-id:n0", id: 0, labels: ["Country"], properties: { name: "Germany" } };
+  const r = { kind: "relationship", elementId: "5:rl-id:r0", id: 0, type: "CAPITAL_OF",
+              startElementId: "4:rl-id:n16", endElementId: "4:rl-id:n0",
+              startId: 16, endId: 0, properties: {} };
+  const { elements, stats } = cypherToElements([{ a, r, b }]);
+  assert.equal(stats.danglingEdges, 0);
+  const e = elements.edges[0].data;
+  assert.deepEqual([e.id, e.source, e.target], ["5:rl-id:r0", "4:rl-id:n16", "4:rl-id:n0"]);
+});
+
+test("numeric relationship ids never collide with node ids", () => {
+  const n = (id) => ({ id, labels: ["N"], properties: {} });
+  const r = { id: 0, type: "SELF", startNodeId: 0, endNodeId: 0, properties: {} };
+  const { elements } = cypherToElements([{ a: n(0), r }]);
+  const ids = [...elements.nodes, ...elements.edges].map((x) => x.data.id);
+  assert.equal(new Set(ids).size, ids.length);
+  // Custom prefix, and string ids untouched.
+  assert.equal(
+    cypherToElements([{ a: n(0), r }], { numericEdgePrefix: "e" }).elements.edges[0].data.id,
+    "e0");
 });
 
 test("handles Query-API elementId entities", () => {

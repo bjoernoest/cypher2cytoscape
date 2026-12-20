@@ -49,8 +49,13 @@ not in the graph.
   strings rather than losing precision silently.
 - **Parallel relationships and self-loops**, kept as distinct edges.
 - **Row shapes** — driver `Record`, `toObject()`, plain objects, arrays.
-- **Both Relate wire shapes** — `{id, kind, labels, properties}` and
-  `{elementId, ...}`.
+- **Relate's shapes** — the WASM build's `{kind, id, ...}` entities with
+  `start_node`/`end_node`, the Node client's `startElementId`/`endElementId`,
+  flat-array paths, and the Query API's `{elementId, ...}`. All checked against
+  the real engine.
+- **Id collisions** — engines that number nodes and relationships separately
+  (Relate, legacy Neo4j `identity`) would give node 0 and relationship 0 the
+  same id. Numeric relationship ids are prefixed `rel:`; string ids are not.
 
 ## Dangling edges
 
@@ -86,6 +91,7 @@ Always look at `stats` — dropping is quiet by design:
 | `properties` | `true` | `true`, `false`, or an allow-list |
 | `danglingEdges` | `"drop"` | `"drop"` / `"stub"` / `"error"` |
 | `stubPrefix` | `"stub:"` | label prefix for synthesised nodes |
+| `numericEdgePrefix` | `"rel:"` | prefix for numeric relationship ids |
 
 Display labels fall back through `name`, `title`, `label`, `symbol`, `id`, then
 the element id.
@@ -118,14 +124,19 @@ npm test                 # unit + integration
 npm run test:unit        # unit only, zero dependencies
 ```
 
-**Unit (26)** — dedup, both path shapes, nested `collect()`, all three dangling
-modes, late-arriving endpoints, custom ids, parallel edges, self-loops, integer
-coercion and precision, class sanitisation, every row shape, both Relate wire
-shapes, and a self-referencing row.
+**Unit (30)** — dedup, every path shape, nested `collect()`, all three dangling
+modes and their counts, late-arriving endpoints, custom ids, parallel edges,
+self-loops, node/relationship id collisions, integer coercion and precision,
+class sanitisation, every row shape, each Relate shape, and a self-referencing
+row.
 
-**Integration (6)** — a real headless Cytoscape instance accepts the elements,
-keeps the data, exposes labels as selectable classes, loads dropped and stubbed
-dangling edges, honours custom ids, and runs a layout. These run in CI.
+**Integration, Cytoscape (6)** — a real headless Cytoscape instance accepts the
+elements, keeps the data, exposes labels as selectable classes, loads dropped
+and stubbed dangling edges, honours custom ids, and runs a layout.
+
+**Integration, Relate (4)** — the real Relate engine (WebAssembly, in Node):
+relationships, variable-length paths and relationships-only results, converted
+and loaded into Cytoscape. Both of these suites run in CI.
 
 **Integration, Neo4j (3)** — a live read-only query against your own database.
 Needs `neo4j-driver` plus `NEO4J_URI`, `NEO4J_USER` and `NEO4J_PASSWORD`;

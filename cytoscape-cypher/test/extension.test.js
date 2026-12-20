@@ -66,6 +66,21 @@ test("stub mode adds no stub when the endpoint is already in the graph", () => {
   assert.equal(cy.edges().length, 2);
 });
 
+test("a stub becomes the real node when a later query returns it", () => {
+  const cy = mk();
+  cy.loadCypher(HALF, { danglingEdges: "stub" });
+  cy.getElementById("n1").position({ x: 42, y: 7 });
+  const { upgraded, stats } = cy.loadCypher(FULL);
+  const n1 = cy.getElementById("n1");
+  assert.equal(stats.upgradedStubs, 1);
+  assert.equal(upgraded.length, 1);
+  assert.equal(n1.data("stub"), undefined);
+  assert.equal(n1.data("symbol"), "G1");
+  assert.ok(n1.hasClass("Gene") && !n1.hasClass("stub"));
+  assert.deepEqual(n1.position(), { x: 42, y: 7 });
+  assert.equal(cy.edges().length, 2);
+});
+
 test("error mode throws only for what is truly missing", () => {
   const cy = mk();
   assert.throws(() => cy.loadCypher(HALF, { danglingEdges: "error" }), /neither returned nor in the graph/);

@@ -1,5 +1,13 @@
 {
   "name": "cypher2cytoscape",
   "private": true,
-  "workspaces": ["cypher-to-elements", "cytoscape-cypher"]
+  "workspaces": [
+    "cypher-to-elements",
+    "cytoscape-cypher",
+    "demo"
+  ],
+  "scripts": {
+    "test": "npm test --workspaces",
+    "build:demo": "npm run build -w demo"
+  }
 }

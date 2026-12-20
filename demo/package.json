@@ -1,0 +1,17 @@
+{
+  "name": "cypher2cytoscape-demo",
+  "private": true,
+  "description": "Browser demo: a Relate database queried with Cypher in the page, drawn with cytoscape-cypher",
+  "type": "module",
+  "scripts": {
+    "build": "node build-graph.mjs",
+    "serve": "python3 -m http.server 8080 --directory ..",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "@relate/relate": "1.7.0",
+    "@relate/relate-wasm": "1.7.0",
+    "cytoscape": "^3.30.0",
+    "cytoscape-cypher": "*"
+  }
+}

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<!--
+  The smallest working page: Cypher-shaped rows in, a graph out.
+  No database: the rows are written inline in the shape neo4j-driver returns.
+  Serve the repository root (python3 -m http.server) and open /examples/js/minimal.html.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>cytoscape-cypher: minimal example</title>
+<script type="importmap">
+{
+  "imports": {
+    "cytoscape": "https://cdn.jsdelivr.net/npm/cytoscape@3.35.1/dist/cytoscape.esm.min.mjs",
+    "cypher-to-elements": "../../cypher-to-elements/cypher-to-elements.js",
+    "cytoscape-cypher": "../../cytoscape-cypher/cytoscape-cypher.js"
+  }
+}
+</script>
+<style>html, body, #cy { margin: 0; width: 100%; height: 100%; font-family: system-ui, sans-serif; }</style>
+</head>
+<body>
+<div id="cy"></div>
+<script type="module">
+import cytoscape from "cytoscape";
+import cypher from "cytoscape-cypher";
+cytoscape.use(cypher);
+
+// What `MATCH (a)-[r]->(b) RETURN a, r, b` gives you, one object per row.
+const node = (id, label, name) => ({ elementId: id, labels: [label], properties: { name } });
+const rel = (id, type, from, to) => ({
+  elementId: id, type, properties: {}, startNodeElementId: from, endNodeElementId: to,
+});
+const ada = node("n1", "Person", "Ada");
+const bob = node("n2", "Person", "Bob");
+const oslo = node("n3", "City", "Oslo");
+const rows = [
+  { a: ada, r: rel("r1", "KNOWS", "n1", "n2"), b: bob },
+  { a: bob, r: rel("r2", "LIVES_IN", "n2", "n3"), b: oslo },
+  { a: ada, r: rel("r3", "LIVES_IN", "n1", "n3"), b: oslo },
+];
+
+const cy = cytoscape({
+  container: document.getElementById("cy"),
+  style: [
+    { selector: "node", style: { label: "data(label)" } },
+    { selector: "node.City", style: { "background-color": "#d9822b", shape: "round-rectangle" } },
+    { selector: "edge", style: { label: "data(label)", "font-size": 9, "curve-style": "bezier", "target-arrow-shape": "triangle" } },
+  ],
+});
+
+const { stats } = cy.loadCypher(rows, { layout: { name: "cose", padding: 60 } });
+console.log(stats); // { addedNodes: 3, addedEdges: 3, alreadyPresent: 0, ... }
+</script>
+</body>
+</html>

@@ -76,6 +76,12 @@ export interface ConversionOptions {
   danglingEdges?: "drop" | "stub" | "error";
   /** Prefix for synthesised stub node labels. Default "stub:". */
   stubPrefix?: string;
+  /**
+   * Prefix for relationship ids that are bare numbers (Relate, legacy Neo4j
+   * `identity`), so relationship 0 does not collide with node 0. Default
+   * "rel:". String ids and custom `edgeId` results are not prefixed.
+   */
+  numericEdgePrefix?: string;
 }
 
 export interface ConversionResult {
