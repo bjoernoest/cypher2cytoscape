@@ -1,0 +1,44 @@
+name: pages
+# Publishes the demo and the minimal example to GitHub Pages.
+# One-time setup: Settings > Pages > Build and deployment > Source: GitHub Actions.
+on:
+  push:
+    branches: [main]
+    paths: [demo/**, cypher-to-elements/cypher-to-elements.js, cytoscape-cypher/cytoscape-cypher.js, examples/js/**, .github/workflows/pages.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}demo/
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble the site
+        # Only what the pages load. The import maps use relative paths
+        # (../cypher-to-elements/...), so the folder layout is kept.
+        run: |
+          mkdir -p _site/demo _site/cypher-to-elements _site/cytoscape-cypher _site/examples/js
+          cp demo/index.html demo/app.js demo/relate-db.js demo/queries.js \
+             demo/graph.rl demo/graph.cypher demo/screenshot.jpg _site/demo/
+          cp cypher-to-elements/cypher-to-elements.js _site/cypher-to-elements/
+          cp cytoscape-cypher/cytoscape-cypher.js _site/cytoscape-cypher/
+          cp examples/js/minimal.html _site/examples/js/
+          printf '<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=demo/"><title>cypher2cytoscape</title><a href="demo/">cypher2cytoscape demo</a>\n' > _site/index.html
+          touch _site/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4

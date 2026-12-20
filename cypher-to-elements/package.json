@@ -19,7 +19,8 @@
   ],
   "scripts": {
     "test": "node --test",
-    "test:unit": "node --test test/converter.test.js"
+    "test:unit": "node --test test/converter.test.js",
+    "prepublishOnly": "npm test"
   },
   "keywords": [
     "cypher",

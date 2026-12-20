@@ -4,7 +4,9 @@ Cypher query results onto a [Cytoscape.js](https://js.cytoscape.org) graph, in
 one call, from Neo4j or from [Relate](https://github.com/relatedb/relate)
 running in the browser.
 
-![Demo: a Relate database queried in the page, expanded by double-click](demo/screenshot.jpg)
+**[Try the demo](https://bjoernoest.dk/cypher2cytoscape/demo/)**: a graph database running in your browser, no install.
+
+[![Demo: a Relate database queried in the page, expanded by double-click](demo/screenshot.jpg)](https://bjoernoest.dk/cypher2cytoscape/demo/)
 
 ```js
 import cytoscape from "cytoscape";
@@ -40,14 +42,19 @@ npm install cytoscape cytoscape-cypher
 
 ## Demo
 
-[`demo/`](demo) is a Relate database running in the page as WebAssembly: pick
+[Open it here](https://bjoernoest.dk/cypher2cytoscape/demo/), or see [`demo/`](demo). It is a Relate database running in the page as WebAssembly: pick
 an example or write Cypher, double-click to expand, and switch between
 dropping and stubbing edges whose endpoints were not returned. Nothing runs on
 a server.
 
+To run it locally:
+
 ```bash
 python3 -m http.server 8080    # from this folder, then open http://localhost:8080/demo/
 ```
+
+Every push to `main` that touches the demo or the two packages redeploys it
+([`.github/workflows/pages.yml`](.github/workflows/pages.yml)).
 
 ## Choosing what to pull
 
@@ -103,6 +110,17 @@ npm install          # workspaces: both packages and the demo
 npm test             # 74 tests: converter, extension, demo against graph.rl
 npm run build:demo   # rebuild demo/graph.rl from demo/graph.cypher
 python examples/cafa5/test_neo4j_load.py
+```
+
+### Releasing
+
+`cypher-to-elements` first, since `cytoscape-cypher` depends on it. Each
+package runs its tests before publishing.
+
+```bash
+npm login
+npm publish -w cypher-to-elements
+npm publish -w cytoscape-cypher
 ```
 
 The three Neo4j integration tests run only when `NEO4J_URI`, `NEO4J_USER` and

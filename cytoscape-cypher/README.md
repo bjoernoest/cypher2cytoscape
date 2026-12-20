@@ -5,6 +5,9 @@ Neo4j / Cypher results on the graph. Conversion is done by
 [`cypher-to-elements`](../cypher-to-elements), so it works with `neo4j-driver`
 records, Relate's WASM results, or any row-shaped data. No Python.
 
+[Live demo](https://bjoernoest.dk/cypher2cytoscape/demo/): a Relate database queried in the browser and drawn with
+`cy.loadCypher`.
+
 ```bash
 npm install cytoscape cytoscape-cypher
 ```

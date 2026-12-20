@@ -1,5 +1,7 @@
 # Demo: a Relate database in the browser
 
+**Live: [bjoernoest.dk/cypher2cytoscape/demo/](https://bjoernoest.dk/cypher2cytoscape/demo/)**
+
 ![The demo after expanding Austria and the Danube](screenshot.jpg)
 
 [Relate](https://github.com/relatedb/relate) is an embedded graph database with
