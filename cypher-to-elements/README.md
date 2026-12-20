@@ -1,6 +1,6 @@
 # cypher-to-elements
 
-[![test](https://github.com/bjoernoest/neo4j2cytoscape/actions/workflows/test.yml/badge.svg)](https://github.com/bjoernoest/neo4j2cytoscape/actions/workflows/test.yml)
+[![test](https://github.com/bjoernoest/cypher2cytoscape/actions/workflows/test.yml/badge.svg)](https://github.com/bjoernoest/cypher2cytoscape/actions/workflows/test.yml)
 
 Cypher results → [Cytoscape.js](https://js.cytoscape.org) elements. No
 dependencies, and no driver import: values are recognised by **shape**, so the

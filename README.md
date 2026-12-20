@@ -1,4 +1,4 @@
-# neo4j2cytoscape
+# cypher2cytoscape
 
 Get a Neo4j graph onto a screen and into a model, without writing glue each time.
 

@@ -42,11 +42,11 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/bjoernoest/neo4j2cytoscape.git",
+    "url": "git+https://github.com/bjoernoest/cypher2cytoscape.git",
     "directory": "cypher-to-elements"
   },
-  "homepage": "https://github.com/bjoernoest/neo4j2cytoscape/tree/main/cypher-to-elements#readme",
+  "homepage": "https://github.com/bjoernoest/cypher2cytoscape/tree/main/cypher-to-elements#readme",
   "bugs": {
-    "url": "https://github.com/bjoernoest/neo4j2cytoscape/issues"
+    "url": "https://github.com/bjoernoest/cypher2cytoscape/issues"
   }
 }

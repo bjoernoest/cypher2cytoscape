@@ -1,5 +1,5 @@
 {
-  "name": "neo4j2cytoscape",
+  "name": "cypher2cytoscape",
   "private": true,
   "workspaces": ["cypher-to-elements", "cytoscape-cypher"]
 }
