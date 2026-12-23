@@ -4,9 +4,9 @@ Cypher query results onto a [Cytoscape.js](https://js.cytoscape.org) graph, in
 one call, from Neo4j or from [Relate](https://github.com/relatedb/relate)
 running in the browser.
 
-**[Try the demo](https://bjoernoest.dk/cypher2cytoscape/demo/)**: a graph database running in your browser, no install.
+**[Try the demo](https://bjoernoest.github.io/cypher2cytoscape/demo/)**: a graph database running in your browser, no install.
 
-[![Demo: a Relate database queried in the page, expanded by double-click](demo/screenshot.jpg)](https://bjoernoest.dk/cypher2cytoscape/demo/)
+[![Demo: a Relate database queried in the page, expanded by double-click](demo/screenshot.jpg)](https://bjoernoest.github.io/cypher2cytoscape/demo/)
 
 ```js
 import cytoscape from "cytoscape";
@@ -55,7 +55,7 @@ npm install cytoscape cytoscape-cypher
 
 ## Demo
 
-[Open it here](https://bjoernoest.dk/cypher2cytoscape/demo/), or see [`demo/`](demo). It is a Relate database running in the page as WebAssembly: pick
+[Open it here](https://bjoernoest.github.io/cypher2cytoscape/demo/), or see [`demo/`](demo). It is a Relate database running in the page as WebAssembly: pick
 an example or write Cypher, double-click to expand, and switch between
 dropping and stubbing edges whose endpoints were not returned. Nothing runs on
 a server.
