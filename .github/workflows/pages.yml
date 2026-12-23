@@ -1,6 +1,10 @@
 name: pages
 # Publishes the demo and the minimal example to GitHub Pages.
 # One-time setup: Settings > Pages > Build and deployment > Source: GitHub Actions.
+# Leave the custom domain empty. A custom domain here claims the whole apex for
+# this repository's Pages site, so bjoernoest.dk would have to BE Pages for the
+# links to work -- and it is the personal site, served elsewhere. The site is
+# published at https://bjoernoest.github.io/cypher2cytoscape/ instead.
 on:
   push:
     branches: [main]

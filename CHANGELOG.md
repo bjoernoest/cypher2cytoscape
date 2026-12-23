@@ -38,7 +38,7 @@ First release of `cypher-to-elements` and `cytoscape-cypher`.
 
 - `demo/`: a Relate database queried in the browser, with expansion, label/type choices and the
   dangling-edge modes.
-- Demo published with GitHub Pages at https://bjoernoest.dk/cypher2cytoscape/demo/.
+- Demo published with GitHub Pages at https://bjoernoest.github.io/cypher2cytoscape/demo/.
 - `examples/js/`: a minimal page, and Node scripts for Relate and Neo4j.
 - `scripts/`: Neo4j to Parquet to PyTorch Geometric, with its own README, installable with pip
   (`pyproject.toml`, `neo4j-export` command) and tested end to end.
