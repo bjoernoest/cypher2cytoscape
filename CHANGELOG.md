@@ -60,7 +60,9 @@ First release of `cypher-to-elements` and `cytoscape-cypher`.
   dangling-edge modes.
 - Demo published with GitHub Pages at https://bjoernoest.dk/cypher2cytoscape/demo/.
 - `examples/js/`: a minimal page, and Node scripts for Relate and Neo4j.
-- `scripts/`: Neo4j to Parquet to PyTorch Geometric, with its own README, installable with pip
+- The Python exporter that used to live in `scripts/` moved to
+  [neo4j-to-pyg](https://github.com/bjoernoest/neo4j-to-pyg), with the CAFA5
+  example, before either was published. This repository is JavaScript only.
   (`pyproject.toml`, `neo4j-export` command) and tested end to end.
 - CI: Node 18/20/22, a type check of the `.d.ts` files, and the Python tests.
 - `bench/`: timings for conversion and loading up to 250,000 rows.

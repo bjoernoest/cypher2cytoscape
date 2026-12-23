@@ -131,30 +131,26 @@ demand with `expandCypher`.
   [`neo4j-node.mjs`](examples/js/neo4j-node.mjs): query from Node and write the
   elements as JSON (or `.cyjs` for Cytoscape desktop).
 
-## Also here: Neo4j to PyTorch Geometric
+## The other direction: database to model
 
-[`scripts/`](scripts) holds two Python tools for the other direction, from the
-database to a model, installable with
-`pip install "cypher2cytoscape-export @ git+https://github.com/bjoernoest/cypher2cytoscape"`. `neo4j_export.py` writes a YAML-described subgraph to a
-Parquet snapshot, and `pyg_load.py` turns that snapshot into a PyG
-`HeteroData`. [`examples/cafa5/`](examples/cafa5) is a worked protein-function
-example. The JavaScript packages do not depend on them.
+Training on the same graph rather than drawing it is
+[neo4j-to-pyg](https://github.com/bjoernoest/neo4j-to-pyg): a YAML-described
+subgraph to a versioned Parquet snapshot, and that snapshot into a PyG
+`HeteroData`. It used to live here and has nothing to do with these packages
+beyond the database they both start from.
 
 ## Development
 
 ```bash
-npm install          # workspaces: both packages and the demo
-npm test             # 82 tests: converter, extension, builds, demo against graph.rl
+npm install          # workspaces: the three packages and the demo
+npm test             # converter, extension, loader, builds, demo against graph.rl
 npm run typecheck    # the .d.ts files against types-check/usage.ts
 npm run bench        # timings above
 npm run build:demo   # rebuild demo/graph.rl from demo/graph.cypher
-
-pip install -e ".[test]"
-pytest               # the exporter end to end, against an in-memory fake session
-python examples/cafa5/test_neo4j_load.py
 ```
 
-CI runs all of it on Node 18, 20 and 22 and Python 3.12.
+CI runs all of it on Node 18, 20 and 22, and opens demo/graph.rl in the real
+WebAssembly engine through the loader.
 
 ### Releasing
 
