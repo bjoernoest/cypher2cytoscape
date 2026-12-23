@@ -34,9 +34,12 @@ packages handle all of that, and report what they dropped instead of hiding it.
 | --- | --- | --- |
 | [`cytoscape-cypher`](cytoscape-cypher) | you have a Cytoscape graph on a page: `cy.loadCypher(rows)` adds results and merges them with what is already there | `cypher-to-elements`; peer `cytoscape` |
 | [`cypher-to-elements`](cypher-to-elements) | you only need the conversion: rows in, `{ nodes, edges }` out, in Node, a worker, or a build step | none |
+| [`relate-wasm-loader`](relate-wasm-loader) | you want the database itself in the page: boots Relate's WebAssembly build, OPFS persistence, one query queue | peers `@relate/relate-wasm`, optionally `cypher-to-elements` |
 
-Both run in the browser and in Node, with no Python, and come as ES modules,
-CommonJS, and single files for a `<script>` tag:
+The first two run in the browser and in Node, with no Python, and come as ES
+modules, CommonJS, and single files for a `<script>` tag. `relate-wasm-loader`
+is ESM only: it loads a worker by URL and imports the engine dynamically, which
+a `<script>` bundle cannot do.
 
 ```bash
 npm install cytoscape cytoscape-cypher
@@ -47,8 +50,8 @@ npm install cytoscape cytoscape-cypher
 <script src="https://cdn.jsdelivr.net/npm/cytoscape-cypher"></script>   <!-- registers itself -->
 ```
 
-> Neither package is on npm yet. Until it is, install from a clone:
-> `npm install ./cypher-to-elements ./cytoscape-cypher`.
+> None of the packages are on npm yet. Until they are, install from a clone:
+> `npm install ./cypher-to-elements ./cytoscape-cypher ./relate-wasm-loader`.
 
 ## Demo
 
@@ -128,41 +131,59 @@ demand with `expandCypher`.
   [`neo4j-node.mjs`](examples/js/neo4j-node.mjs): query from Node and write the
   elements as JSON (or `.cyjs` for Cytoscape desktop).
 
-## Also here: Neo4j to PyTorch Geometric
+## The other direction: database to model
 
-[`scripts/`](scripts) holds two Python tools for the other direction, from the
-database to a model, installable with
-`pip install "cypher2cytoscape-export @ git+https://github.com/bjoernoest/cypher2cytoscape"`. `neo4j_export.py` writes a YAML-described subgraph to a
-Parquet snapshot, and `pyg_load.py` turns that snapshot into a PyG
-`HeteroData`. [`examples/cafa5/`](examples/cafa5) is a worked protein-function
-example. The JavaScript packages do not depend on them.
+Training on the same graph rather than drawing it is
+[neo4j-to-pyg](https://github.com/bjoernoest/neo4j-to-pyg): a YAML-described
+subgraph to a versioned Parquet snapshot, and that snapshot into a PyG
+`HeteroData`. It used to live here and has nothing to do with these packages
+beyond the database they both start from.
 
 ## Development
 
 ```bash
-npm install          # workspaces: both packages and the demo
-npm test             # 82 tests: converter, extension, builds, demo against graph.rl
+npm install          # workspaces: the three packages and the demo
+npm test             # converter, extension, loader, builds, demo against graph.rl
 npm run typecheck    # the .d.ts files against types-check/usage.ts
 npm run bench        # timings above
 npm run build:demo   # rebuild demo/graph.rl from demo/graph.cypher
-
-pip install -e ".[test]"
-pytest               # the exporter end to end, against an in-memory fake session
-python examples/cafa5/test_neo4j_load.py
 ```
 
-CI runs all of it on Node 18, 20 and 22 and Python 3.12.
+CI runs all of it on Node 18, 20 and 22, and opens demo/graph.rl in the real
+WebAssembly engine through the loader.
 
 ### Releasing
 
-`cypher-to-elements` first, since `cytoscape-cypher` depends on it. Each
-package runs its tests before publishing.
+Releases go out from [`.github/workflows/publish.yml`](.github/workflows/publish.yml)
+with trusted publishing: GitHub proves the workflow's identity to npm over
+OIDC, so there is no npm token anywhere in this repository. Bump, tag, push:
 
 ```bash
-npm login
+npm version patch -w cypher-to-elements
+git push && git push --tags
+```
+
+The workflow runs the tests and the type check, then publishes any package
+whose version is not on npm yet, `cypher-to-elements` first: `cytoscape-cypher`
+depends on it, and the registry has to be able to resolve that dependency
+before the dependent is installable. `relate-wasm-loader` only names it as an
+optional peer, so its order does not matter. Run it from the Actions tab with
+"Pack and check" to see what would be published without publishing it.
+
+#### The first version of each package
+
+Trusted publishing can only be configured on a package that already exists, so
+each package's first version is published by hand, once:
+
+```bash
+npm login                      # browser, with 2FA
 npm publish -w cypher-to-elements
 npm publish -w cytoscape-cypher
+npm publish -w relate-wasm-loader
 ```
+
+Then, on npmjs.com, add the Trusted Publisher to each package with the fields
+listed at the top of the workflow, and nothing needs a token again.
 
 The three Neo4j integration tests run only when `NEO4J_URI`, `NEO4J_USER` and
 `NEO4J_PASSWORD` are set, and are skipped otherwise. They only read.

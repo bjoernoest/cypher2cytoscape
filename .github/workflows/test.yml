@@ -15,12 +15,31 @@ jobs:
       # extension, the bundles, and the demo against the real Relate engine.
       - run: npm test
       - run: npm run typecheck
-  python:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: { python-version: "3.12" }
-      - run: pip install ".[test]"
-      - run: pytest
-      - run: python examples/cafa5/test_neo4j_load.py
+      # The loader's unit tests use a fake engine. This opens the demo's real
+      # store in the real WebAssembly build, which is the claim its README
+      # makes and the one worth checking.
+      - name: Open a real store through the loader
+        run: |
+          cat > loader-smoke.mjs <<'JS'
+          import { readFileSync } from "node:fs";
+          import * as pkg from "@relate/relate-wasm";
+          import { openRelate } from "./relate-wasm-loader/relate-loader.js";
+
+          const wasm = readFileSync(
+            "node_modules/@relate/relate-wasm/relate_bg.wasm");
+          const db = await openRelate({
+            bundle: new Uint8Array(readFileSync("demo/graph.rl")), pkg, wasm,
+          });
+          const { rows } = await db.query("MATCH (n) RETURN count(n) AS c");
+          if (!(rows[0].c > 0)) throw new Error("the demo store came back empty");
+          console.log(`the loader opened demo/graph.rl: ${rows[0].c} nodes`);
+
+          // The optional peer is a sibling here, so this path is real.
+          const { elements } = await db.toElements(
+            "MATCH (a)-[r]->(b) RETURN a, r, b LIMIT 5");
+          if (!elements.nodes.length) throw new Error("no elements converted");
+          console.log(`converted ${elements.nodes.length} nodes, ` +
+                      `${elements.edges.length} edges`);
+          JS
+          node loader-smoke.mjs
+          rm loader-smoke.mjs

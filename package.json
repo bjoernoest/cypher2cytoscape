@@ -4,6 +4,7 @@
   "workspaces": [
     "cypher-to-elements",
     "cytoscape-cypher",
+    "relate-wasm-loader",
     "demo"
   ],
   "scripts": {
