@@ -1,0 +1,90 @@
+name: publish
+
+# Publishes to npm with trusted publishing (OIDC): no NPM_TOKEN, no secret in
+# this repository at all. GitHub proves the workflow's identity to npm, and npm
+# checks it against the Trusted Publisher configured on each package.
+#
+# One-time setup, per package, on npmjs.com > the package > Settings >
+# Trusted Publisher:
+#
+#     Publisher:          GitHub Actions
+#     Organization/user:  bjoernoest
+#     Repository:         cypher2cytoscape
+#     Workflow filename:  publish.yml        <- this file, name and extension
+#     Environment:        (leave empty)
+#
+# That configuration can only be added to a package that already exists, so the
+# first version of each package is published by hand (see "Releasing" in the
+# README). Everything after that happens here.
+#
+# Releasing: bump the version in the package, tag it, push the tag.
+#
+#     npm version patch -w cypher-to-elements
+#     git push && git push --tags
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Pack and check, publish nothing"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  id-token: write        # without this there is no OIDC token and npm sees a
+                         # tokenless publish, which fails
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          # Trusted publishing needs npm 11.5.1+ and Node 22.14+.
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      - name: Use an npm new enough for trusted publishing
+        run: |
+          npm install -g npm@latest
+          npm --version
+
+      - run: npm ci
+
+      # The same checks CI runs. A release that cannot pass them is not a
+      # release; prepublishOnly would catch it per package, but failing here
+      # means nothing has been published yet when it does.
+      - run: npm test
+      - run: npm run typecheck
+
+      - name: Publish
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          # cypher-to-elements first: cytoscape-cypher depends on it, and the
+          # registry has to resolve that dependency.
+          for pkg in cypher-to-elements cytoscape-cypher relate-wasm-loader; do
+            name=$(node -p "require('./$pkg/package.json').name")
+            version=$(node -p "require('./$pkg/package.json').version")
+
+            if npm view "$name@$version" version >/dev/null 2>&1; then
+              echo "== $name@$version is already on npm, skipping"
+              continue
+            fi
+
+            if [ "${DRY_RUN:-false}" = "true" ]; then
+              echo "== $name@$version (dry run)"
+              npm publish --dry-run -w "$pkg"
+            else
+              echo "== publishing $name@$version"
+              # Provenance is automatic here: OIDC, a public repository and a
+              # public package. No --provenance flag needed.
+              npm publish -w "$pkg"
+            fi
+          done

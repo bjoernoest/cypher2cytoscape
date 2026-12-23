@@ -154,17 +154,36 @@ WebAssembly engine through the loader.
 
 ### Releasing
 
-`cypher-to-elements` first: `cytoscape-cypher` depends on it, and the registry
-has to be able to resolve that dependency before the dependent is installable.
-`relate-wasm-loader` only names it as an optional peer, so its order does not
-matter. Each package runs its tests before publishing.
+Releases go out from [`.github/workflows/publish.yml`](.github/workflows/publish.yml)
+with trusted publishing: GitHub proves the workflow's identity to npm over
+OIDC, so there is no npm token anywhere in this repository. Bump, tag, push:
 
 ```bash
-npm login
+npm version patch -w cypher-to-elements
+git push && git push --tags
+```
+
+The workflow runs the tests and the type check, then publishes any package
+whose version is not on npm yet, `cypher-to-elements` first: `cytoscape-cypher`
+depends on it, and the registry has to be able to resolve that dependency
+before the dependent is installable. `relate-wasm-loader` only names it as an
+optional peer, so its order does not matter. Run it from the Actions tab with
+"Pack and check" to see what would be published without publishing it.
+
+#### The first version of each package
+
+Trusted publishing can only be configured on a package that already exists, so
+each package's first version is published by hand, once:
+
+```bash
+npm login                      # browser, with 2FA
 npm publish -w cypher-to-elements
 npm publish -w cytoscape-cypher
 npm publish -w relate-wasm-loader
 ```
+
+Then, on npmjs.com, add the Trusted Publisher to each package with the fields
+listed at the top of the workflow, and nothing needs a token again.
 
 The three Neo4j integration tests run only when `NEO4J_URI`, `NEO4J_USER` and
 `NEO4J_PASSWORD` are set, and are skipped otherwise. They only read.
