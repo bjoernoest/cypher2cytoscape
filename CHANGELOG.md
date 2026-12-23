@@ -18,6 +18,13 @@ First release of `cypher-to-elements` and `cytoscape-cypher`.
   `start_node`/`end_node`, the Node client's `startElementId`/`endElementId`, and flat-array paths.
 - `numericEdgePrefix` (default `"rel:"`): numeric relationship ids no longer collide with node ids.
 - In stub mode, every edge to a missing node counts as dangling, not only the first.
+- A property named `id`, `source`, `target`, `parent`, `label`, `labels` or `type` no
+  longer overwrites the element key of the same name. It is kept under
+  `reservedPrefix` (default `prop_`) and counted in `stats.renamed`. Before this, a
+  node with an `id` property took its own element id from that property while
+  relationships still pointed at the entity id, so every edge to it referenced a node
+  that did not exist and Cytoscape threw -- the failure these packages exist to
+  prevent, and `stats.danglingEdges` reported none of it.
 
 ### cytoscape-cypher
 

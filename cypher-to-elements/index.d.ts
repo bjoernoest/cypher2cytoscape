@@ -55,9 +55,28 @@ export interface ConversionStats {
   filtered: { nodes: number; edges: number };
   /** One entry per dangling edge, whatever the danglingEdges mode. */
   dangling: DanglingEdge[];
+  /** Properties moved aside because their name is a structural key. */
+  renamedProperties: number;
+  /** One entry each; `to` is null when the property was dropped. */
+  renamed: RenamedProperty[];
+}
+
+export interface RenamedProperty {
+  /** The element id the property belonged to. */
+  element: string;
+  /** The property's name in the graph. */
+  key: string;
+  /** Where it ended up in `data`, or null if it was dropped. */
+  to: string | null;
 }
 
 export interface ConversionOptions {
+  /**
+   * Prefix for properties whose name collides with a structural key
+   * (`id`, `source`, `target`, `parent`, `label`, `labels`, `type`).
+   * Default "prop_". Empty or null drops them instead.
+   */
+  reservedPrefix?: string | null;
   /** Stable element id for a node. Return null to fall back to elementId. */
   nodeId?: ((node: any) => string | number | null | undefined) | null;
   /** Stable element id for an edge. */

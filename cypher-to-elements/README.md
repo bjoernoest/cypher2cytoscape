@@ -112,9 +112,29 @@ Always look at `stats` — dropping is quiet by design:
 | `danglingEdges` | `"drop"` | `"drop"` / `"stub"` / `"error"` |
 | `stubPrefix` | `"stub:"` | label prefix for synthesised nodes |
 | `numericEdgePrefix` | `"rel:"` | prefix for numeric relationship ids |
+| `reservedPrefix` | `"prop_"` | where a property whose name is a structural key is kept; `""` drops it |
 
 Display labels fall back through `name`, `title`, `label`, `symbol`, `id`, then
 the element id.
+
+### Properties named like structural keys
+
+`id`, `source`, `target`, `parent`, `label`, `labels` and `type` are the
+element's own keys. A graph property of the same name -- a business key called
+`id` is the common one -- is kept under `reservedPrefix` rather than
+overwriting it:
+
+```js
+// node 736 with properties { id: "p_abc123" }
+const { elements, stats } = cypherToElements(rows);
+elements.nodes[0].data.id;       // "736", the entity id the edges point at
+elements.nodes[0].data.prop_id;  // "p_abc123"
+stats.renamed;                   // [{ element: "736", key: "id", to: "prop_id" }]
+```
+
+The element id has to be the one relationships report their endpoints against.
+Letting a property win leaves every edge to that node pointing at an id no node
+has, which Cytoscape refuses.
 
 ### Custom ids
 

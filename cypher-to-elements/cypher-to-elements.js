@@ -45,7 +45,24 @@ const DEFAULTS = {
    * rejects. String ids (Neo4j 5 elementId) and custom edgeId are left alone.
    */
   numericEdgePrefix: "rel:",
+  /**
+   * Properties whose name collides with a key Cytoscape or this converter
+   * owns (`id`, `source`, `target`, `parent`, …) are kept under this prefix
+   * instead of overwriting it. `id` is a common property name, and a node
+   * carrying one used to silently replace its own element id, which left
+   * every edge pointing at an id no node had. Set to "" or null to drop
+   * colliding properties instead.
+   */
+  reservedPrefix: "prop_",
 };
+
+/**
+ * Keys the element's own structure uses. `parent` is Cytoscape's compound
+ * parent: a property of that name would move the node under a parent that
+ * does not exist.
+ */
+const RESERVED_NODE_KEYS = new Set(["id", "parent", "label", "labels"]);
+const RESERVED_EDGE_KEYS = new Set(["id", "source", "target", "label", "type"]);
 
 const LABEL_CANDIDATES = ["name", "title", "label", "symbol", "id"];
 
@@ -182,6 +199,35 @@ function pickProperties(properties, opts) {
   return Object.fromEntries(kept.map(([k, v]) => [k, coerce(v)]));
 }
 
+/**
+ * Move properties that would overwrite a structural key out of the way.
+ *
+ * The element's identity wins: a relationship's endpoints are reported against
+ * entity ids, so a property that replaced `id` would break every edge to that
+ * node -- and quietly, because the edge still names a plausible id.
+ */
+function shieldReserved(props, reserved, opts, stats, elementId) {
+  const prefix = opts.reservedPrefix ?? "";
+  let out = null;
+  for (const key of Object.keys(props)) {
+    if (!reserved.has(key)) continue;
+    if (out === null) out = { ...props };
+    const value = out[key];
+    delete out[key];
+    const moved = prefix ? `${prefix}${key}` : null;
+    if (moved !== null && !(moved in props)) {
+      out[moved] = value;
+      stats.renamed.push({ element: elementId, key, to: moved });
+    } else {
+      // No prefix, or the prefixed name is itself taken: the property goes,
+      // rather than shadowing something else in turn.
+      stats.renamed.push({ element: elementId, key, to: null });
+    }
+    stats.renamedProperties++;
+  }
+  return out ?? props;
+}
+
 function deriveLabel(properties, fallback) {
   for (const key of LABEL_CANDIDATES) {
     const v = properties[key];
@@ -299,6 +345,8 @@ export function cypherToElements(rows, options = {}) {
     danglingEdges: 0,
     stubNodes: 0,
     skipped: { nodesWithoutId: 0, edgesWithoutId: 0, edgesWithoutEndpoints: 0 },
+    renamedProperties: 0,
+    renamed: [],
     filtered: { nodes: 0, edges: 0 },
   };
   const filteredEdges = new Set();
@@ -322,12 +370,14 @@ export function cypherToElements(rows, options = {}) {
         stats.filtered.nodes++;
         return;
       }
-      const props = pickProperties(n.properties, opts);
+      const props = shieldReserved(
+        pickProperties(n.properties, opts), RESERVED_NODE_KEYS, opts, stats, id
+      );
       const label = opts.nodeLabel
         ? opts.nodeLabel(n)
         : deriveLabel(n.properties, id);
       const el = {
-        data: { id, label, labels: n.labels.slice(), ...props },
+        data: { ...props, id, label, labels: n.labels.slice() },
       };
       if (opts.classes && n.labels.length) {
         el.classes = n.labels.map(sanitizeClass).join(" ");
@@ -371,10 +421,12 @@ export function cypherToElements(rows, options = {}) {
         stats.skipped.edgesWithoutEndpoints++;
         return;
       }
-      const props = pickProperties(r.properties, opts);
+      const props = shieldReserved(
+        pickProperties(r.properties, opts), RESERVED_EDGE_KEYS, opts, stats, id
+      );
       const label = opts.edgeLabel ? opts.edgeLabel(r) : r.type;
       const el = {
-        data: { id, source, target, label, type: r.type, ...props },
+        data: { ...props, id, source, target, label, type: r.type },
       };
       if (opts.classes) el.classes = sanitizeClass(r.type);
       rels.set(id, { element: el, source, target });

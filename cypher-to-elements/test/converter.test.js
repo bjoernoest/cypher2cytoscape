@@ -370,3 +370,106 @@ test("handles Query-API elementId entities", () => {
     assert.throws(() => cypherToElements(rows, { nodeLabels: "Country" }), /nodeLabels/);
   });
 }
+
+// --- properties named like structural keys --------------------------------
+
+{
+  // A business key called "id" is ordinary -- gnninspect's Prediction nodes
+  // carry one -- and it used to replace the element id, which left every
+  // relationship pointing at an id no node had. Cytoscape throws on that.
+  const relateRows = [{
+    p: { kind: "node", id: 736, labels: ["Prediction"],
+         properties: { id: "p_abc123", score: 0.97 } },
+    r: { kind: "relationship", id: 1002, type: "PREDICTS", start_node: 736,
+         end_node: 0, properties: {} },
+    s: { kind: "node", id: 0, labels: ["Paper"], properties: { paper_id: "paper_1" } },
+  }];
+
+  test("an id property does not become the element id", () => {
+    const { elements } = cypherToElements(relateRows);
+    const prediction = elements.nodes.find((n) => n.data.labels.includes("Prediction"));
+    assert.equal(prediction.data.id, "736");
+    assert.equal(prediction.data.prop_id, "p_abc123", "the property is kept, moved");
+  });
+
+  test("the edge still resolves to both endpoints", () => {
+    const { elements, stats } = cypherToElements(relateRows);
+    const ids = new Set(elements.nodes.map((n) => n.data.id));
+    assert.equal(elements.edges.length, 1);
+    for (const edge of elements.edges) {
+      assert.ok(ids.has(edge.data.source), `source ${edge.data.source} has no node`);
+      assert.ok(ids.has(edge.data.target), `target ${edge.data.target} has no node`);
+    }
+    assert.equal(stats.danglingEdges, 0);
+  });
+
+  test("the move is reported, not silent", () => {
+    const { stats } = cypherToElements(relateRows);
+    assert.equal(stats.renamedProperties, 1);
+    assert.deepEqual(stats.renamed, [{ element: "736", key: "id", to: "prop_id" }]);
+  });
+
+  test("the same holds for a neo4j-driver row", () => {
+    const { elements } = cypherToElements([{
+      p: { elementId: "4:abc:736", labels: ["Prediction"],
+           properties: { id: "p_abc123" } },
+      r: { elementId: "5:abc:1002", type: "PREDICTS",
+           startNodeElementId: "4:abc:736", endNodeElementId: "4:abc:0",
+           properties: {} },
+      s: { elementId: "4:abc:0", labels: ["Paper"], properties: {} },
+    }]);
+    const ids = new Set(elements.nodes.map((n) => n.data.id));
+    assert.ok(ids.has("4:abc:736"));
+    assert.equal(elements.edges.length, 1);
+    assert.ok(ids.has(elements.edges[0].data.source));
+  });
+
+  test("a relationship property cannot rewire the edge", () => {
+    const { elements, stats } = cypherToElements([{
+      a: { kind: "node", id: 1, labels: ["A"], properties: {} },
+      r: { kind: "relationship", id: 9, type: "R", start_node: 1, end_node: 2,
+           properties: { source: "evil", target: "evil", type: "LIES" } },
+      b: { kind: "node", id: 2, labels: ["B"], properties: {} },
+    }]);
+    const edge = elements.edges[0];
+    assert.equal(edge.data.source, "1");
+    assert.equal(edge.data.target, "2");
+    assert.equal(edge.data.type, "R");
+    assert.equal(edge.data.prop_source, "evil");
+    assert.equal(stats.renamedProperties, 3);
+  });
+
+  test("a parent property cannot reparent the node", () => {
+    const { elements } = cypherToElements([
+      { n: { kind: "node", id: 1, labels: ["A"], properties: { parent: "nope" } } },
+    ]);
+    assert.equal(elements.nodes[0].data.parent, undefined);
+    assert.equal(elements.nodes[0].data.prop_parent, "nope");
+  });
+
+  test("reservedPrefix empty drops the property instead", () => {
+    const { elements, stats } = cypherToElements(relateRows, { reservedPrefix: "" });
+    const prediction = elements.nodes.find((n) => n.data.labels.includes("Prediction"));
+    assert.equal(prediction.data.id, "736");
+    assert.equal("prop_id" in prediction.data, false);
+    assert.deepEqual(stats.renamed, [{ element: "736", key: "id", to: null }]);
+  });
+
+  test("a taken prefixed name is not overwritten either", () => {
+    const { elements, stats } = cypherToElements([
+      { n: { kind: "node", id: 5, labels: ["A"],
+             properties: { id: "business", prop_id: "already here" } } },
+    ]);
+    assert.equal(elements.nodes[0].data.id, "5");
+    assert.equal(elements.nodes[0].data.prop_id, "already here");
+    assert.deepEqual(stats.renamed, [{ element: "5", key: "id", to: null }]);
+  });
+
+  test("rows without such a property report nothing", () => {
+    const { stats } = cypherToElements([
+      { n: { kind: "node", id: 1, labels: ["A"], properties: { name: "fine" } } },
+    ]);
+    assert.equal(stats.renamedProperties, 0);
+    assert.deepEqual(stats.renamed, []);
+  });
+}
