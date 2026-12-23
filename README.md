@@ -34,9 +34,12 @@ packages handle all of that, and report what they dropped instead of hiding it.
 | --- | --- | --- |
 | [`cytoscape-cypher`](cytoscape-cypher) | you have a Cytoscape graph on a page: `cy.loadCypher(rows)` adds results and merges them with what is already there | `cypher-to-elements`; peer `cytoscape` |
 | [`cypher-to-elements`](cypher-to-elements) | you only need the conversion: rows in, `{ nodes, edges }` out, in Node, a worker, or a build step | none |
+| [`relate-wasm-loader`](relate-wasm-loader) | you want the database itself in the page: boots Relate's WebAssembly build, OPFS persistence, one query queue | peers `@relate/relate-wasm`, optionally `cypher-to-elements` |
 
-Both run in the browser and in Node, with no Python, and come as ES modules,
-CommonJS, and single files for a `<script>` tag:
+The first two run in the browser and in Node, with no Python, and come as ES
+modules, CommonJS, and single files for a `<script>` tag. `relate-wasm-loader`
+is ESM only: it loads a worker by URL and imports the engine dynamically, which
+a `<script>` bundle cannot do.
 
 ```bash
 npm install cytoscape cytoscape-cypher
@@ -47,8 +50,8 @@ npm install cytoscape cytoscape-cypher
 <script src="https://cdn.jsdelivr.net/npm/cytoscape-cypher"></script>   <!-- registers itself -->
 ```
 
-> Neither package is on npm yet. Until it is, install from a clone:
-> `npm install ./cypher-to-elements ./cytoscape-cypher`.
+> None of the packages are on npm yet. Until they are, install from a clone:
+> `npm install ./cypher-to-elements ./cytoscape-cypher ./relate-wasm-loader`.
 
 ## Demo
 
@@ -155,13 +158,16 @@ CI runs all of it on Node 18, 20 and 22 and Python 3.12.
 
 ### Releasing
 
-`cypher-to-elements` first, since `cytoscape-cypher` depends on it. Each
-package runs its tests before publishing.
+`cypher-to-elements` first: `cytoscape-cypher` depends on it, and the registry
+has to be able to resolve that dependency before the dependent is installable.
+`relate-wasm-loader` only names it as an optional peer, so its order does not
+matter. Each package runs its tests before publishing.
 
 ```bash
 npm login
 npm publish -w cypher-to-elements
 npm publish -w cytoscape-cypher
+npm publish -w relate-wasm-loader
 ```
 
 The three Neo4j integration tests run only when `NEO4J_URI`, `NEO4J_USER` and

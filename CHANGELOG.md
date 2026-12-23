@@ -1,6 +1,7 @@
 # Changelog
 
-Both packages are versioned together until 1.0.
+`cypher-to-elements` and `cytoscape-cypher` are versioned together until 1.0.
+`relate-wasm-loader` moved here later and keeps its own version.
 
 ## 0.1.0 (unreleased)
 
@@ -25,6 +26,18 @@ First release of `cypher-to-elements` and `cytoscape-cypher`.
   relationships still pointed at the entity id, so every edge to it referenced a node
   that did not exist and Cytoscape threw -- the failure these packages exist to
   prevent, and `stats.danglingEdges` reported none of it.
+
+### relate-wasm-loader (0.0.1)
+
+- Moved in from the gnninspect repository, where it was an MIT package inside an
+  AGPL application and shared a release with a Python tool it has nothing to do
+  with. It belongs beside the other two: same subject, same licence, same CI, and
+  `cypher-to-elements` is a sibling here rather than an uninstalled peer, so the
+  `toElements` path is tested against the real converter.
+- Boots Relate's WebAssembly build in a page: worker hosting for OPFS, a
+  serialised query queue, and errors raised out of the result envelope.
+- Early: the unit tests use a fake engine, and CI opens a real store in the real
+  engine under Node. A browser, a worker and OPFS are still untested.
 
 ### cytoscape-cypher
 
