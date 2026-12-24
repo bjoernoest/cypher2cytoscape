@@ -1,6 +1,6 @@
 # Demo: a Relate database in the browser
 
-**Live: [bjoernoest.github.io/cypher2cytoscape/demo/](https://bjoernoest.github.io/cypher2cytoscape/demo/)**
+**Live: [bjoernoest.dk/cypher2cytoscape/demo/](https://bjoernoest.dk/cypher2cytoscape/demo/)**
 
 ![The demo after expanding Austria and the Danube](screenshot.jpg)
 
