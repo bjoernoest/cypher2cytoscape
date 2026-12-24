@@ -58,7 +58,7 @@ First release of `cypher-to-elements` and `cytoscape-cypher`.
 
 - `demo/`: a Relate database queried in the browser, with expansion, label/type choices and the
   dangling-edge modes.
-- Demo published with GitHub Pages at https://bjoernoest.github.io/cypher2cytoscape/demo/.
+- Demo published with GitHub Pages at https://bjoernoest.dk/cypher2cytoscape/demo/.
 - `examples/js/`: a minimal page, and Node scripts for Relate and Neo4j.
 - The Python exporter that used to live in `scripts/` moved to
   [neo4j-to-pyg](https://github.com/bjoernoest/neo4j-to-pyg), with the CAFA5
