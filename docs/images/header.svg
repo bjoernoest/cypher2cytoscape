@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="520" viewBox="0 0 1240 520" role="img">
+<rect width="1240" height="520" fill="#f6f4ef" />
+<text x="56" y="56" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="11" fill="#6b6f78" font-weight="600" letter-spacing="0.09em">CYPHER2CYTOSCAPE · QUERY RESULTS ONTO A CYTOSCAPE.JS GRAPH</text>
+<text x="56" y="98" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="29" fill="#12151b" font-weight="700">A query result is rows.</text>
+<text x="56" y="134" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="29" fill="#00938a" font-weight="700">This turns them into a graph, in one call.</text>
+<rect x="56" y="176" width="312" height="232" rx="12" fill="#fffdf8" stroke="#ddd8cc" stroke-width="1" />
+<rect x="464" y="176" width="312" height="232" rx="12" fill="#fffdf8" stroke="#ddd8cc" stroke-width="1" />
+<rect x="872" y="176" width="312" height="232" rx="12" fill="#fffdf8" stroke="#ddd8cc" stroke-width="1" />
+<text x="76" y="376" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="15" fill="#12151b" font-weight="700">The query</text>
+<text x="76" y="395" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" fill="#6b6f78">Cypher, unchanged</text>
+<text x="484" y="376" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="15" fill="#12151b" font-weight="700">What comes back</text>
+<text x="484" y="395" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" fill="#6b6f78">nodes, relationships, paths, values</text>
+<text x="892" y="376" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="15" fill="#12151b" font-weight="700">What you render</text>
+<text x="892" y="395" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" fill="#6b6f78">Cytoscape.js elements</text>
+<line x1="386" y1="272" x2="446" y2="272" stroke="#9aa0a8" stroke-width="1.6" stroke-linecap="round" />
+<path d="M 442 267 l 6 5 l -6 5" fill="none" stroke="#9aa0a8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+<line x1="794" y1="272" x2="854" y2="272" stroke="#9aa0a8" stroke-width="1.6" stroke-linecap="round" />
+<path d="M 850 267 l 6 5 l -6 5" fill="none" stroke="#9aa0a8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+<text x="824" y="256" font-family="'Fira Mono', 'DejaVu Sans Mono', monospace" font-size="11.5" fill="#00938a" font-weight="600" text-anchor="middle">cypherToElements()</text>
+<text x="76" y="214" font-family="'Fira Mono', 'DejaVu Sans Mono', monospace" font-size="12.5" fill="#12151b">MATCH (a:Gene)-[r:REGULATES]-&gt;(b)</text>
+<text x="76" y="236" font-family="'Fira Mono', 'DejaVu Sans Mono', monospace" font-size="12.5" fill="#6b6f78">WHERE a.name = $name</text>
+<text x="76" y="258" font-family="'Fira Mono', 'DejaVu Sans Mono', monospace" font-size="12.5" fill="#12151b">RETURN a, r, b</text>
+<rect x="70" y="198" width="284" height="76" rx="8" fill="none" stroke="#ddd8cc" stroke-width="1" stroke-dasharray="4 4" />
+<rect x="484" y="206" width="272" height="15" rx="4" fill="#f6f4ef" stroke="#ddd8cc" stroke-width="1" />
+<rect x="492" y="210.5" width="42" height="6" rx="3" fill="#00938a" opacity="0.55" />
+<rect x="542" y="210.5" width="68" height="6" rx="3" fill="#9aa0a8" opacity="0.55" />
+<rect x="618" y="210.5" width="30" height="6" rx="3" fill="#2a5fae" opacity="0.55" />
+<rect x="484" y="228" width="272" height="15" rx="4" fill="#f6f4ef" stroke="#ddd8cc" stroke-width="1" />
+<rect x="492" y="232.5" width="42" height="6" rx="3" fill="#00938a" opacity="0.55" />
+<rect x="542" y="232.5" width="68" height="6" rx="3" fill="#9aa0a8" opacity="0.55" />
+<rect x="618" y="232.5" width="30" height="6" rx="3" fill="#2a5fae" opacity="0.55" />
+<rect x="656" y="232.5" width="54" height="6" rx="3" fill="#9aa0a8" opacity="0.55" />
+<rect x="484" y="250" width="272" height="15" rx="4" fill="#f6f4ef" stroke="#ddd8cc" stroke-width="1" />
+<rect x="492" y="254.5" width="42" height="6" rx="3" fill="#00938a" opacity="0.55" />
+<rect x="542" y="254.5" width="68" height="6" rx="3" fill="#9aa0a8" opacity="0.55" />
+<rect x="618" y="254.5" width="30" height="6" rx="3" fill="#2a5fae" opacity="0.55" />
+<rect x="484" y="272" width="272" height="15" rx="4" fill="#f6f4ef" stroke="#ddd8cc" stroke-width="1" />
+<rect x="492" y="276.5" width="42" height="6" rx="3" fill="#00938a" opacity="0.55" />
+<rect x="542" y="276.5" width="68" height="6" rx="3" fill="#9aa0a8" opacity="0.55" />
+<rect x="618" y="276.5" width="30" height="6" rx="3" fill="#2a5fae" opacity="0.55" />
+<rect x="656" y="276.5" width="54" height="6" rx="3" fill="#9aa0a8" opacity="0.55" />
+<rect x="484" y="294" width="272" height="15" rx="4" fill="#f6f4ef" stroke="#ddd8cc" stroke-width="1" />
+<rect x="492" y="298.5" width="42" height="6" rx="3" fill="#00938a" opacity="0.55" />
+<rect x="542" y="298.5" width="68" height="6" rx="3" fill="#9aa0a8" opacity="0.55" />
+<rect x="618" y="298.5" width="30" height="6" rx="3" fill="#2a5fae" opacity="0.55" />
+<text x="484" y="334" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="11.5" fill="#6b6f78">the same node arrives in three rows</text>
+<text x="484" y="351" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="11.5" fill="#6b6f78">and must become one element</text>
+<line x1="1094.3691563477262" y1="282.59142320333956" x2="1059.2122710279368" y2="299.7419572313137" stroke="#9aa0a8" stroke-width="1.2" stroke-linecap="round" opacity="0.85" />
+<line x1="1059.2122710279368" y1="299.7419572313137" x2="1014.7197596348166" y2="298.10775765176203" stroke="#9aa0a8" stroke-width="1.2" stroke-linecap="round" opacity="0.85" />
+<line x1="1014.7197596348166" y1="298.10775765176203" x2="957.9584692022789" y2="295.52714267685735" stroke="#9aa0a8" stroke-width="1.2" stroke-linecap="round" opacity="0.85" />
+<line x1="957.9584692022789" y1="295.52714267685735" x2="973.8193889840447" y2="266.56374322366685" stroke="#9aa0a8" stroke-width="1.2" stroke-linecap="round" opacity="0.85" />
+<line x1="973.8193889840447" y1="266.56374322366685" x2="974.0946321780734" y2="241.9354817116223" stroke="#9aa0a8" stroke-width="1.2" stroke-linecap="round" opacity="0.85" />
+<line x1="974.0946321780734" y1="241.9354817116223" x2="1017.0235506109218" y2="222.05570258993805" stroke="#9aa0a8" stroke-width="1.2" stroke-linecap="round" opacity="0.85" />
+<line x1="1017.0235506109218" y1="222.05570258993805" x2="1059.0587166330754" y2="243.0525639951028" stroke="#9aa0a8" stroke-width="1.2" stroke-linecap="round" opacity="0.85" />
+<line x1="1059.0587166330754" y1="243.0525639951028" x2="1100.2808710533973" y2="256.4501684506854" stroke="#9aa0a8" stroke-width="1.2" stroke-linecap="round" opacity="0.85" />
+<line x1="1100.2808710533973" y1="256.4501684506854" x2="1094.3691563477262" y2="282.59142320333956" stroke="#9aa0a8" stroke-width="1.2" stroke-linecap="round" opacity="0.85" />
+<line x1="1059.2122710279368" y1="299.7419572313137" x2="974.0946321780734" y2="241.9354817116223" stroke="#9aa0a8" stroke-width="1.2" stroke-linecap="round" opacity="0.85" />
+<line x1="957.9584692022789" y1="295.52714267685735" x2="1059.0587166330754" y2="243.0525639951028" stroke="#9aa0a8" stroke-width="1.2" stroke-linecap="round" opacity="0.85" />
+<circle cx="1094.3691563477262" cy="282.59142320333956" r="8" fill="#2a5fae" opacity="0.92" />
+<circle cx="1059.2122710279368" cy="299.7419572313137" r="8" fill="#00938a" opacity="0.92" />
+<circle cx="1014.7197596348166" cy="298.10775765176203" r="8" fill="#00938a" opacity="0.92" />
+<circle cx="957.9584692022789" cy="295.52714267685735" r="8" fill="#2a5fae" opacity="0.92" />
+<circle cx="973.8193889840447" cy="266.56374322366685" r="8" fill="#00938a" opacity="0.92" />
+<circle cx="974.0946321780734" cy="241.9354817116223" r="8" fill="#00938a" opacity="0.92" />
+<circle cx="1017.0235506109218" cy="222.05570258993805" r="8" fill="#2a5fae" opacity="0.92" />
+<circle cx="1059.0587166330754" cy="243.0525639951028" r="8" fill="#00938a" opacity="0.92" />
+<circle cx="1100.2808710533973" cy="256.4501684506854" r="8" fill="#00938a" opacity="0.92" />
+<line x1="56" y1="432" x2="1184" y2="432" stroke="#ddd8cc" stroke-width="1" stroke-linecap="round" />
+<text x="56" y="462" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="14" fill="#12151b">A property of your own called </text>
+<text x="270" y="462" font-family="'Fira Mono', 'DejaVu Sans Mono', monospace" font-size="14" fill="#c2621a" font-weight="700">id</text>
+<text x="292" y="462" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="14" fill="#12151b"> would overwrite the element's own id and break the graph silently.</text>
+<text x="56" y="486" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13.5" fill="#6b6f78">It is renamed, reported in the conversion stats, and the edge still lands where it should.</text>
+<text x="1184" y="462" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13.5" fill="#00938a" font-weight="600" text-anchor="end">Neo4j, or Relate running in the page.</text>
+<text x="1184" y="486" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13.5" fill="#6b6f78" text-anchor="end">No server needed for the second one.</text>
+</svg>

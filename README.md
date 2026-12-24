@@ -6,6 +6,8 @@ running in the browser.
 
 **[Try the demo](https://bjoernoest.dk/cypher2cytoscape/demo/)**: a graph database running in your browser, no install.
 
+<img src="docs/images/header.svg" alt="A Cypher query, the rows it returns, and the Cytoscape.js graph one call turns them into" width="860">
+
 [![Demo: a Relate database queried in the page, expanded by double-click](demo/screenshot.jpg)](https://bjoernoest.dk/cypher2cytoscape/demo/)
 
 ```js
